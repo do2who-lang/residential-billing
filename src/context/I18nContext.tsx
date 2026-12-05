@@ -16,15 +16,35 @@ interface I18nValue {
   dir: 'ltr' | 'rtl';
   setLang: (lang: Lang) => void;
   toggleLang: () => void;
+  applyDefaultLang: (defaultLang: Lang) => void;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
 }
 
 const I18nContext = createContext<I18nValue | null>(null);
 
+function readStoredLang(): Lang | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    return isLang(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredLang(lang: Lang): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, lang);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
 function initialLang(): Lang {
   if (typeof window === 'undefined') return 'en';
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (isLang(stored)) return stored;
+  const stored = readStoredLang();
+  if (stored) return stored;
   const browser = window.navigator.language?.toLowerCase() ?? '';
   return browser.startsWith('ar') ? 'ar' : 'en';
 }
@@ -36,14 +56,25 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const dir = dirOf(lang);
     document.documentElement.lang = lang;
     document.documentElement.dir = dir;
-    window.localStorage.setItem(STORAGE_KEY, lang);
   }, [lang]);
 
-  const setLang = useCallback((next: Lang) => setLangState(next), []);
-  const toggleLang = useCallback(
-    () => setLangState((current) => (current === 'en' ? 'ar' : 'en')),
-    [],
-  );
+  const setLang = useCallback((next: Lang) => {
+    writeStoredLang(next);
+    setLangState(next);
+  }, []);
+
+  const toggleLang = useCallback(() => {
+    setLangState((current) => {
+      const next = current === 'en' ? 'ar' : 'en';
+      writeStoredLang(next);
+      return next;
+    });
+  }, []);
+
+  const applyDefaultLang = useCallback((defaultLang: Lang) => {
+    if (readStoredLang() !== null) return;
+    setLangState(defaultLang);
+  }, []);
 
   const t = useCallback(
     (key: TranslationKey, vars?: Record<string, string | number>) => translate(lang, key, vars),
@@ -51,8 +82,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<I18nValue>(
-    () => ({ lang, dir: dirOf(lang), setLang, toggleLang, t }),
-    [lang, setLang, toggleLang, t],
+    () => ({ lang, dir: dirOf(lang), setLang, toggleLang, applyDefaultLang, t }),
+    [lang, setLang, toggleLang, applyDefaultLang, t],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

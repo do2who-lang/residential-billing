@@ -15,6 +15,7 @@ interface ApartmentStatsProps {
   rows: ApartmentBillingRow[];
   /** Services in billing order; drives the colour of each paid segment. */
   services: Array<Pick<Service, 'id' | 'nameEn' | 'nameAr'>>;
+  currency?: string;
 }
 
 /**
@@ -25,7 +26,7 @@ interface ApartmentStatsProps {
  * largest balance so the ones needing attention come first. The progress bar
  * is stacked by service, so it also shows which bill the money went to.
  */
-export function ApartmentStats({ rows, services }: ApartmentStatsProps) {
+export function ApartmentStats({ rows, services, currency = 'JOD' }: ApartmentStatsProps) {
   const { t, lang } = useI18n();
 
   const stats = useMemo(
@@ -122,6 +123,7 @@ export function ApartmentStats({ rows, services }: ApartmentStatsProps) {
                           title={`${serviceName(service, lang)} · ${formatAmount(
                             segment.paidMinor,
                             lang,
+                            currency,
                           )}`}
                         />
                       );
@@ -141,9 +143,9 @@ export function ApartmentStats({ rows, services }: ApartmentStatsProps) {
                         className="min-w-0"
                         title={`${serviceName(item.service, lang)} · ${t(
                           'billing.charged',
-                        )} ${formatAmount(item.chargedMinor, lang)} · ${t(
+                        )} ${formatAmount(item.chargedMinor, lang, currency)} · ${t(
                           'billing.paid',
-                        )} ${formatAmount(item.paidMinor, lang)}`}
+                        )} ${formatAmount(item.paidMinor, lang, currency)}`}
                       >
                         <p className="flex items-center gap-1.5 text-slate-400">
                           <span
@@ -155,11 +157,11 @@ export function ApartmentStats({ rows, services }: ApartmentStatsProps) {
                           <span className="truncate">{serviceName(item.service, lang)}</span>
                         </p>
                         <p className="tnum font-medium text-emerald-700">
-                          {formatAmount(item.paidMinor, lang)}
+                          {formatAmount(item.paidMinor, lang, currency)}
                           {item.chargedMinor !== item.paidMinor ? (
                             <span className="font-normal text-slate-400">
                               {' / '}
-                              {formatAmount(item.chargedMinor, lang)}
+                              {formatAmount(item.chargedMinor, lang, currency)}
                             </span>
                           ) : null}
                         </p>
@@ -170,7 +172,7 @@ export function ApartmentStats({ rows, services }: ApartmentStatsProps) {
                     <span className="flex items-baseline gap-1.5">
                       <span className="text-slate-400">{t('billing.total')}</span>
                       <span className="tnum font-medium text-slate-700">
-                        {formatAmount(row.chargedMinor, lang)}
+                        {formatAmount(row.chargedMinor, lang, currency)}
                       </span>
                     </span>
                     <span className="flex items-baseline gap-1.5">
@@ -181,7 +183,7 @@ export function ApartmentStats({ rows, services }: ApartmentStatsProps) {
                           row.outstandingMinor > 0 ? 'text-rose-600' : 'text-slate-400',
                         )}
                       >
-                        {formatAmount(row.outstandingMinor, lang)}
+                        {formatAmount(row.outstandingMinor, lang, currency)}
                       </span>
                     </span>
                   </div>

@@ -1,12 +1,14 @@
 import {
   Timestamp,
-  deleteDoc,
   deleteField,
   getDoc,
   getDocs,
+  query,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
+  type DocumentReference,
   type FieldValue,
 } from 'firebase/firestore';
 import {
@@ -15,6 +17,7 @@ import {
   chargesCol,
   db,
   paymentRawRef,
+  paymentsRawCol,
   periodDocRef,
   periodRawRef,
 } from '@/firebase/collections';
@@ -58,15 +61,28 @@ export async function updateSharedNote(id: string, sharedNote: string): Promise<
   await updateDoc(periodRawRef(id), { sharedNote });
 }
 
-/** Removes the period and its charge documents. Payments are left untouched. */
+const BATCH_DELETE_LIMIT = 450;
+
+/** Removes the period, its charge documents, and all payments recorded for that period. */
 export async function deletePeriod(id: string): Promise<void> {
-  const charges = await getDocs(chargesCol(id));
-  if (!charges.empty) {
+  const [charges, payments] = await Promise.all([
+    getDocs(chargesCol(id)),
+    getDocs(query(paymentsRawCol(), where('periodId', '==', id))),
+  ]);
+
+  const refs: DocumentReference[] = [
+    ...charges.docs.map((docSnap) => docSnap.ref),
+    ...payments.docs.map((docSnap) => docSnap.ref),
+    periodDocRef(id),
+  ];
+
+  for (let i = 0; i < refs.length; i += BATCH_DELETE_LIMIT) {
     const batch = writeBatch(db);
-    charges.forEach((docSnap) => batch.delete(docSnap.ref));
+    for (const ref of refs.slice(i, i + BATCH_DELETE_LIMIT)) {
+      batch.delete(ref);
+    }
     await batch.commit();
   }
-  await deleteDoc(periodDocRef(id));
 }
 
 /**

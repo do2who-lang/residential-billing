@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { errorKey } from '@/lib/errors';
 import { parseAmount, toInputValue } from '@/lib/money';
 import { formatPhoneNumber } from '@/lib/phoneAuth';
-import { countedAtInputValue, resolveCountedAt } from '@/lib/treasury';
+import { countedAtInputValue, resolveUpdatedCountedAt } from '@/lib/treasury';
 import { userIdentifier } from '@/lib/users';
 import { Button } from '@/components/ui/Button';
 import { Banner } from '@/components/ui/Feedback';
@@ -44,7 +44,12 @@ export function SettingsPage() {
         name: form.name.trim() || 'My Building',
         currency: form.currency.trim().toUpperCase() || 'JOD',
         cashOnHandMinor: parsedCash,
-        cashCountedAt: resolveCountedAt(countedDate),
+        cashCountedAt: resolveUpdatedCountedAt({
+          dateInput: countedDate,
+          cashMinor: parsedCash,
+          previousDate: settings.cashCountedAt,
+          previousCashMinor: settings.cashOnHandMinor,
+        }),
       });
       setNotice({ tone: 'success', text: t('settings.saved') });
     } catch (err) {

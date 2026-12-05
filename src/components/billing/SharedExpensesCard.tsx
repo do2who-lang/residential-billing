@@ -3,6 +3,8 @@ import { useI18n } from '@/context/I18nContext';
 import { setSharedAmount, updateSharedNote } from '@/api/periods';
 import { serviceName } from '@/lib/billing';
 import { errorKey } from '@/lib/errors';
+import { formatMoney } from '@/lib/money';
+import { Badge } from '@/components/ui/Badge';
 import { SectionCard } from '@/components/ui/Page';
 import { Textarea } from '@/components/ui/FormControls';
 import { AmountCell } from './AmountCell';
@@ -13,6 +15,7 @@ interface SharedExpensesCardProps {
   /** Services marked as building-wide and not archived. */
   services: Service[];
   editable: boolean;
+  currency?: string;
   onNotice: (tone: 'success' | 'error', text: string) => void;
 }
 
@@ -29,6 +32,7 @@ export function SharedExpensesCard({
   period,
   services,
   editable,
+  currency = 'JOD',
   onNotice,
 }: SharedExpensesCardProps) {
   const { t, lang } = useI18n();
@@ -76,10 +80,20 @@ export function SharedExpensesCard({
 
   if (services.length === 0) return null;
 
+  const totalMinor = Object.values(period.sharedAmountsMinor ?? {}).reduce(
+    (sum, amount) => (amount && amount > 0 ? sum + amount : sum),
+    0,
+  );
+
   return (
     <SectionCard
       title={t('shared.title')}
       description={t('shared.description')}
+      actions={
+        totalMinor > 0 ? (
+          <Badge tone="warning">{formatMoney(totalMinor, currency, lang)}</Badge>
+        ) : null
+      }
       className="mb-4 [&>header]:py-2.5"
       noPadding
     >
@@ -104,6 +118,7 @@ export function SharedExpensesCard({
                 <AmountCell
                   valueMinor={totalMinor}
                   disabled={!editable || savingId === service.id}
+                  currency={currency}
                   ariaLabel={`${name} — ${t('shared.total')}`}
                   onCommit={(minor) => void commit(service, minor)}
                 />

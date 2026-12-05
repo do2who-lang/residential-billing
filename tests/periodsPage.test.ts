@@ -5,13 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { translate, type Lang, type TranslationKey } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
 import { parsePeriodId, periodLabel, recentPeriodIds } from '@/lib/period';
-import type { TrendPoint } from '@/hooks/useTrend';
-import type { Period } from '@/types/models';
+import type { Charge, Payment, Period, Service } from '@/types/models';
 
 const state = vi.hoisted(() => ({
   lang: 'en' as Lang,
   periods: [] as Period[],
-  points: [] as TrendPoint[],
+  byPeriod: {} as Record<string, Record<string, Charge>>,
+  payments: [] as Payment[],
+  services: [] as Service[],
 }));
 
 vi.mock('@/hooks/usePeriods', () => ({
@@ -22,14 +23,17 @@ vi.mock('@/hooks/usePeriods', () => ({
     error: null,
   }),
 }));
-vi.mock('@/hooks/useTrend', () => ({
-  useTrend: () => ({ points: state.points }),
+vi.mock('@/hooks/useCharges', () => ({
+  useAllCharges: () => ({ byPeriod: state.byPeriod, loading: false, error: null }),
+}));
+vi.mock('@/hooks/usePayments', () => ({
+  useAllPayments: () => ({ payments: state.payments, loading: false, error: null }),
+}));
+vi.mock('@/hooks/useServices', () => ({
+  useServices: () => ({ services: state.services, loading: false, error: null }),
 }));
 vi.mock('@/context/SettingsContext', () => ({
   useSettings: () => ({ settings: { currency: 'JOD' } }),
-}));
-vi.mock('@/context/AuthContext', () => ({
-  useAuth: () => ({ profile: null }),
 }));
 vi.mock('@/context/I18nContext', () => ({
   useI18n: () => ({
@@ -75,8 +79,35 @@ function yearGroup(markup: string, year: number) {
 beforeEach(() => {
   state.lang = 'en';
   state.periods = ['2027-01', '2026-12', '2026-01', '2024-12'].map(makePeriod);
-  state.points = [
-    { periodId: '2026-12', chargedMinor: 10000, collectedMinor: 5000 },
+  state.services = [
+    {
+      id: 'water',
+      nameEn: 'Water',
+      nameAr: 'ماء',
+      archived: false,
+      order: 0,
+      shared: false,
+      createdAt: null,
+    },
+  ];
+  state.byPeriod = {
+    '2026-12': {
+      'apt-1': { id: 'apt-1', apartmentId: 'apt-1', amountsMinor: { water: 10000 } },
+    },
+  };
+  state.payments = [
+    {
+      id: 'pay-1',
+      periodId: '2026-12',
+      apartmentId: 'apt-1',
+      serviceId: 'water',
+      amountMinor: 5000,
+      paidAt: null,
+      method: 'cash',
+      note: '',
+      recordedBy: 'admin',
+      createdAt: null,
+    },
   ];
 });
 
@@ -109,9 +140,14 @@ describe('monthly billing year groups', () => {
     const markup = renderPage();
     const group = yearGroup(markup, 2026);
 
+    expect(markup).toContain(
+      `${translate(lang, 'periods.collection')} / ${translate(lang, 'periods.charged')}`,
+    );
+    expect(group).toContain('colSpan="6"');
     expect(group).toContain(periodLabel('2026-12', lang));
-    expect(group).toContain(formatMoney(10000, 'JOD', lang));
-    expect(group).toContain(formatMoney(5000, 'JOD', lang));
+    expect(group).toContain(
+      `${formatMoney(5000, 'JOD', lang)}</span><span class="text-xs text-slate-500">${translate(lang, 'common.of')} ${formatMoney(10000, 'JOD', lang)}</span>`,
+    );
     expect(group).toContain('50%');
     expect(group).toContain(translate(lang, 'periods.open'));
     expect(group).toContain('December maintenance');
@@ -120,13 +156,52 @@ describe('monthly billing year groups', () => {
     expect(markup).toContain(translate(lang, 'periods.new'));
   });
 
-  it('includes older years even when there are more than 24 months', () => {
+  it.each(['en', 'ar'] as const)('shows %s shared expenses column totals and em-dash when unset', (lang) => {
+    state.lang = lang;
+    state.periods[1].sharedAmountsMinor = { generator: 7500, elevator: 2500 };
+    const markup = renderPage();
+    const group2026 = yearGroup(markup, 2026);
+    const rows = group2026.split('<tr>');
+    const decRow = rows.find((row) => row.includes('2026-12')) ?? '';
+    const janRow = rows.find((row) => row.includes('2026-01')) ?? '';
+
+    expect(markup).toContain(translate(lang, 'shared.title'));
+    expect(decRow).toContain(formatMoney(10000, 'JOD', lang));
+    expect(decRow).toContain('text-amber-700');
+    expect(janRow).not.toContain('text-amber-700');
+    expect(janRow).toContain('>—<');
+  });
+
+  it('includes older years and their totals even when there are more than 24 months', () => {
     state.periods = recentPeriodIds(30, '2027-06').reverse().map(makePeriod);
+    state.byPeriod = {
+      '2025-01': {
+        'apt-1': { id: 'apt-1', apartmentId: 'apt-1', amountsMinor: { water: 8000 } },
+      },
+    };
+    state.payments = [
+      {
+        id: 'pay-old',
+        periodId: '2025-01',
+        apartmentId: 'apt-1',
+        serviceId: 'water',
+        amountMinor: 4000,
+        paidAt: null,
+        method: 'cash',
+        note: '',
+        recordedBy: 'admin',
+        createdAt: null,
+      },
+    ];
     const markup = renderPage();
 
     expect(markup.match(/<tbody /g)).toHaveLength(3);
     expect(markup.match(/title="Delete month"/g)).toHaveLength(30);
-    expect(yearGroup(markup, 2025)).toContain('href="/periods/2025-01"');
+    const group2025 = yearGroup(markup, 2025);
+    expect(group2025).toContain('href="/periods/2025-01"');
+    expect(group2025).toContain(formatMoney(8000, 'JOD', 'en'));
+    expect(group2025).toContain(formatMoney(4000, 'JOD', 'en'));
+    expect(group2025).toContain('50%');
   });
 
   it('preserves the empty state without rendering year groups', () => {

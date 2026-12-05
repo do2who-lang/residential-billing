@@ -66,12 +66,12 @@ describe('resident account deletion', () => {
     expect(mocks.setDoc).not.toHaveBeenCalled();
   });
 
-  it('updates a resident total-balance privilege on the existing profile', async () => {
+  it('updates resident privileges on the existing profile', async () => {
     await updateResident('resident-1', {
-      privileges: { viewTotalBalance: true },
+      privileges: { viewTotalBalance: true, viewAllPaymentStatuses: true },
     });
     expect(mocks.updateDoc).toHaveBeenCalledWith('user-reference', {
-      privileges: { viewTotalBalance: true },
+      privileges: { viewTotalBalance: true, viewAllPaymentStatuses: true },
     });
   });
 
@@ -99,7 +99,7 @@ describe('resident account creation', () => {
       phone: '+962791234567',
       displayName: 'Resident',
       role: 'resident',
-      privileges: { viewTotalBalance: false },
+      privileges: { viewTotalBalance: false, viewAllPaymentStatuses: false },
       apartmentId: 'apt-1',
       active: true,
       createdAt: 'timestamp',

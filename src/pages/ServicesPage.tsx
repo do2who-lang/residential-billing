@@ -32,6 +32,7 @@ export function ServicesPage() {
   const [saving, setSaving] = useState(false);
   const [toArchive, setToArchive] = useState<Service | null>(null);
   const [archiving, setArchiving] = useState(false);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   const openCreate = () => {
     setEditing(null);
@@ -73,8 +74,12 @@ export function ServicesPage() {
     if (!toArchive) return;
     try {
       setArchiving(true);
+      setNotice(null);
       await setServiceArchived(toArchive.id, !toArchive.archived);
       setToArchive(null);
+    } catch (err) {
+      setToArchive(null);
+      setNotice({ tone: 'error', text: t(errorKey(err)) });
     } finally {
       setArchiving(false);
     }
@@ -88,7 +93,12 @@ export function ServicesPage() {
     const swapped = list[index];
     list[index] = list[target];
     list[target] = swapped;
-    await reorderServices(list.map((item, position) => ({ id: item.id, order: (position + 1) * 10 })));
+    try {
+      setNotice(null);
+      await reorderServices(list.map((item, position) => ({ id: item.id, order: (position + 1) * 10 })));
+    } catch (err) {
+      setNotice({ tone: 'error', text: t(errorKey(err)) });
+    }
   };
 
   if (loading && services.length === 0) return <LoadingBlock />;
@@ -105,6 +115,12 @@ export function ServicesPage() {
           </Button>
         }
       />
+
+      {notice ? (
+        <Banner tone={notice.tone === 'success' ? 'success' : 'error'} className="mb-4">
+          {notice.text}
+        </Banner>
+      ) : null}
 
       <div className="card overflow-hidden">
         {services.length === 0 ? (

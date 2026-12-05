@@ -35,7 +35,7 @@ function user(uid: string, patch: Partial<AppUser> = {}): AppUser {
     displayName: uid,
     phone: '+962791234567',
     role: 'resident',
-    privileges: { viewTotalBalance: false },
+    privileges: { viewTotalBalance: false, viewAllPaymentStatuses: false },
     active: true,
     apartmentId: null,
     createdAt: null,
@@ -79,13 +79,17 @@ describe('resident deletion controls', () => {
     expect(ownRow).not.toContain('aria-label="Delete resident"');
   });
 
-  it('offers resident editing to administrators only', () => {
+  it('offers resident editing to administrators only and exposes both privileges', () => {
     const markup = renderToStaticMarkup(createElement(ResidentsPage));
     expect(markup.match(/aria-label="Edit resident"/g)).toHaveLength(2);
     state.isAdmin = false;
     expect(renderToStaticMarkup(createElement(ResidentsPage))).not.toContain(
       'aria-label="Edit resident"',
     );
+    expect(en['residents.privileges.viewAllPaymentStatuses']).toBe(
+      "Can view all residents' payment status",
+    );
+    expect(ar['residents.privileges.viewAllPaymentStatuses']).toBeTruthy();
   });
 
   it('keeps inactive residents available for deletion without a server-side cleanup lock', () => {

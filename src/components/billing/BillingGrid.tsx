@@ -10,6 +10,7 @@ import { PaymentStatusBadge } from './StatusBadge';
 interface BillingGridProps {
   view: BillingView;
   editable: boolean;
+  currency?: string;
   onAmountChange: (apartmentId: string, serviceId: string, minor: number) => void;
   onRecordPayment: (apartmentId: string, serviceId: string) => void;
   /** Clicking the paid figure of a cell — edit the payment that produced it. */
@@ -27,6 +28,7 @@ const stickyCell =
 export function BillingGrid({
   view,
   editable,
+  currency = 'JOD',
   onAmountChange,
   onRecordPayment,
   onPaidClick,
@@ -144,6 +146,7 @@ export function BillingGrid({
                         <AmountCell
                           valueMinor={charged}
                           disabled={!editable || pending}
+                          currency={currency}
                           ariaLabel={`${apartment.name} — ${serviceName(service, lang)}`}
                           onCommit={(minor) => onAmountChange(apartment.id, service.id, minor)}
                         />
@@ -163,7 +166,7 @@ export function BillingGrid({
                                   (!editable || pending) && 'cursor-default',
                                 )}
                               >
-                                <span className="truncate">{formatAmount(paid, lang)}</span>
+                                <span className="truncate">{formatAmount(paid, lang, currency)}</span>
                               </button>
                             ) : charged > 0 && canPay ? (
                               <button
@@ -219,10 +222,10 @@ export function BillingGrid({
                 })}
 
                 <td className="tnum border-s border-slate-100 px-2 py-2 text-end text-slate-700">
-                  {row.chargedMinor ? formatAmount(row.chargedMinor, lang) : '—'}
+                  {row.chargedMinor ? formatAmount(row.chargedMinor, lang, currency) : '—'}
                 </td>
                 <td className="tnum px-2 py-2 text-end text-emerald-700">
-                  {row.paidMinor ? formatAmount(row.paidMinor, lang) : '—'}
+                  {row.paidMinor ? formatAmount(row.paidMinor, lang, currency) : '—'}
                 </td>
                 <td
                   className={cn(
@@ -234,7 +237,7 @@ export function BillingGrid({
                         : 'text-slate-400',
                   )}
                 >
-                  {row.outstandingMinor === 0 ? '—' : formatAmount(row.outstandingMinor, lang)}
+                  {row.outstandingMinor === 0 ? '—' : formatAmount(row.outstandingMinor, lang, currency)}
                 </td>
                 <td className="px-2 py-2 text-center">
                   <PaymentStatusBadge status={row.status} />
@@ -280,21 +283,21 @@ export function BillingGrid({
               return (
                 <td key={service.id} className="px-2 py-2.5 text-end">
                   <span className="tnum block text-sm font-semibold text-slate-800">
-                    {formatAmount(total.charged, lang)}
+                    {formatAmount(total.charged, lang, currency)}
                   </span>
                   {total.paid > 0 ? (
                     <span className="tnum block text-[11px] text-emerald-600">
-                      {formatAmount(total.paid, lang)}
+                      {formatAmount(total.paid, lang, currency)}
                     </span>
                   ) : null}
                 </td>
               );
             })}
             <td className="tnum border-s border-slate-200 px-2 py-2.5 text-end text-sm font-semibold text-slate-900">
-              {formatAmount(view.totals.chargedMinor, lang)}
+              {formatAmount(view.totals.chargedMinor, lang, currency)}
             </td>
             <td className="tnum px-2 py-2.5 text-end text-sm font-semibold text-emerald-700">
-              {formatAmount(view.totals.paidMinor, lang)}
+              {formatAmount(view.totals.paidMinor, lang, currency)}
             </td>
             <td
               className={cn(
@@ -302,7 +305,7 @@ export function BillingGrid({
                 view.totals.outstandingMinor > 0 ? 'text-rose-600' : 'text-slate-700',
               )}
             >
-              {formatAmount(view.totals.outstandingMinor, lang)}
+              {formatAmount(view.totals.outstandingMinor, lang, currency)}
             </td>
             <td className="px-2 py-2.5 text-center text-xs text-slate-500">
               {view.totals.paidApartmentCount}/{view.totals.apartmentCount}

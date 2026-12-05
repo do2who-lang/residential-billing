@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Icon, type IconName } from './Icon';
 
@@ -28,6 +28,7 @@ const statTones = {
   neutral: 'text-slate-900',
   brand: 'text-brand-700',
   success: 'text-emerald-600',
+  warning: 'text-amber-700',
   danger: 'text-rose-600',
 };
 
@@ -35,6 +36,7 @@ const iconTones = {
   neutral: 'bg-slate-100 text-slate-500',
   brand: 'bg-brand-50 text-brand-600',
   success: 'bg-emerald-50 text-emerald-600',
+  warning: 'bg-amber-50 text-amber-600',
   danger: 'bg-rose-50 text-rose-600',
 };
 
@@ -100,6 +102,8 @@ export function SectionCard({
   className,
   bodyClassName,
   noPadding,
+  collapsible = false,
+  defaultCollapsed = false,
 }: {
   title?: string;
   description?: string;
@@ -108,19 +112,61 @@ export function SectionCard({
   className?: string;
   bodyClassName?: string;
   noPadding?: boolean;
+  collapsible?: boolean;
+  defaultCollapsed?: boolean;
 }) {
+  const [collapsed, setCollapsed] = useState(Boolean(defaultCollapsed));
+  const contentId = useId();
+  const isCollapsible = Boolean(collapsible && title);
+  const isCollapsed = isCollapsible && collapsed;
+
   return (
     <section className={cn('card overflow-hidden', className)}>
       {title ? (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-5">
-          <div className="min-w-0">
+        <header
+          className={cn(
+            'relative flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5',
+            !isCollapsed && 'border-b border-slate-200',
+          )}
+        >
+          <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold tracking-tight text-slate-900">{title}</h2>
-            {description ? <p className="mt-1 text-xs leading-relaxed text-slate-500">{description}</p> : null}
+            {description ? (
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">{description}</p>
+            ) : null}
           </div>
-          {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+          {actions || isCollapsible ? (
+            <div className="flex shrink-0 items-center gap-2">
+              {actions ? (
+                <div className="relative z-10 flex items-center gap-2">{actions}</div>
+              ) : null}
+              {isCollapsible ? (
+                <button
+                  type="button"
+                  aria-expanded={!isCollapsed}
+                  aria-controls={contentId}
+                  aria-label={title}
+                  onClick={() => setCollapsed((current) => !current)}
+                  className="flex shrink-0 items-center justify-center rounded-lg p-1 text-slate-400 transition-colors hover:text-slate-600 after:absolute after:inset-0 after:content-['']"
+                >
+                  <Icon
+                    name="chevron-down"
+                    className={cn(
+                      'h-4 w-4 transition-transform',
+                      !isCollapsed && 'rotate-180',
+                    )}
+                  />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </header>
       ) : null}
-      <div className={cn(noPadding ? '' : 'p-4 sm:p-5', bodyClassName)}>{children}</div>
+      {!isCollapsed ? (
+        <div id={isCollapsible ? contentId : undefined} className={cn(noPadding ? '' : 'p-4 sm:p-5', bodyClassName)}>
+          {children}
+        </div>
+      ) : null}
     </section>
   );
 }

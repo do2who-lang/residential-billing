@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { translate, type Lang, type TranslationKey } from '@/lib/i18n';
 import type { Apartment, Payment, Period, Service } from '@/types/models';
+import type { BuildingPaymentStatuses } from '@/lib/paymentStatuses';
 import type { TreasurySummary } from '@/lib/treasury';
 
 const state = vi.hoisted(() => ({
@@ -13,6 +14,8 @@ const state = vi.hoisted(() => ({
   payments: [] as Payment[],
   canViewTotalBalance: false,
   treasurySummary: null as TreasurySummary | null,
+  canViewAllPaymentStatuses: false,
+  paymentStatuses: null as BuildingPaymentStatuses | null,
 }));
 
 const apartment: Apartment = {
@@ -28,15 +31,26 @@ const apartment: Apartment = {
   createdAt: null,
 };
 
-const services: Service[] = ['water', 'old', 'legacy', 'unused'].map((id, order) => ({
-  id,
-  nameEn: id,
-  nameAr: id,
-  archived: id !== 'water',
-  shared: false,
-  order,
-  createdAt: null,
-}));
+const services: Service[] = [
+  ...['water', 'old', 'legacy', 'unused'].map((id, order) => ({
+    id,
+    nameEn: id,
+    nameAr: id,
+    archived: id !== 'water',
+    shared: false,
+    order,
+    createdAt: null,
+  })),
+  {
+    id: 'generator',
+    nameEn: 'Generator',
+    nameAr: 'مولد',
+    archived: false,
+    shared: true,
+    order: 4,
+    createdAt: null,
+  },
+];
 
 vi.mock('@/hooks/useApartment', () => ({
   useApartment: () => ({ apartment, loading: false }),
@@ -54,6 +68,13 @@ vi.mock('@/hooks/useTreasurySummary', () => ({
     error: null,
   }),
 }));
+vi.mock('@/hooks/useBuildingPaymentStatuses', () => ({
+  useBuildingPaymentStatuses: () => ({
+    data: state.canViewAllPaymentStatuses ? state.paymentStatuses : null,
+    loading: false,
+    error: null,
+  }),
+}));
 vi.mock('@/hooks/usePeriods', () => ({
   usePeriods: () => ({
     periods: state.periods,
@@ -67,7 +88,10 @@ vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({
     profile: {
       apartmentId: '1',
-      privileges: { viewTotalBalance: state.canViewTotalBalance },
+      privileges: {
+        viewTotalBalance: state.canViewTotalBalance,
+        viewAllPaymentStatuses: state.canViewAllPaymentStatuses,
+      },
     },
   }),
 }));
@@ -98,6 +122,31 @@ function tableTotals(markup: string) {
 beforeEach(() => {
   state.lang = 'en';
   state.canViewTotalBalance = false;
+  state.canViewAllPaymentStatuses = false;
+  state.paymentStatuses = {
+    apartments: [
+      { id: '1', name: 'Apartment 1', floor: '1', number: '1', order: 0 },
+      { id: '2', name: 'Apartment 2', floor: '1', number: '2', order: 1 },
+      { id: '3', name: 'Apartment 3', floor: '2', number: '3', order: 2 },
+    ],
+    all: {
+      '1': { status: 'partial', chargedMinor: 6500, paidMinor: 1300, outstandingMinor: 5200 },
+      '2': { status: 'paid', chargedMinor: 4000, paidMinor: 4000, outstandingMinor: 0 },
+      '3': { status: 'unpaid', chargedMinor: 2000, paidMinor: 0, outstandingMinor: 2000 },
+    },
+    byPeriod: {
+      '2026-02': {
+        '1': { status: 'partial', chargedMinor: 2000, paidMinor: 700, outstandingMinor: 1300 },
+        '2': { status: 'paid', chargedMinor: 2000, paidMinor: 2000, outstandingMinor: 0 },
+        '3': { status: 'unpaid', chargedMinor: 2500, paidMinor: 0, outstandingMinor: 2500 },
+      },
+      '2026-01': {
+        '1': { status: 'paid', chargedMinor: 1500, paidMinor: 1500, outstandingMinor: 0 },
+        '2': { status: 'paid', chargedMinor: 2000, paidMinor: 2000, outstandingMinor: 0 },
+        '3': { status: 'none', chargedMinor: 0, paidMinor: 0, outstandingMinor: 0 },
+      },
+    },
+  };
   state.treasurySummary = {
     availableMinor: 12345,
     countedMinor: 10000,
@@ -154,6 +203,165 @@ describe('resident dashboard period filter', () => {
     expect(visibleMarkup).not.toContain('Update cash');
   });
 
+  it('shows building payment statuses only when the resident has the privilege', () => {
+    const hiddenMarkup = renderPage('/my', createElement(MyApartmentPage));
+    expect(hiddenMarkup).not.toContain('Building payment status');
+    expect(hiddenMarkup).not.toContain('Apartment 2');
+
+    state.canViewAllPaymentStatuses = true;
+    const monthMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
+    expect(monthMarkup).toContain('Building payment status');
+    expect(monthMarkup).toContain('Apartment statuses for February 2026.');
+    expect(monthMarkup).toContain('1 / 3 settled');
+    expect(monthMarkup).toContain('Apartment 2');
+    expect(monthMarkup).toContain('Apartment 3');
+    expect(monthMarkup).toContain('>you<');
+    expect(monthMarkup).toContain('2.500');
+    expect(monthMarkup).toContain('1.300');
+
+    const allMarkup = renderPage('/my?m=all', createElement(MyApartmentPage));
+    expect(allMarkup).toContain('Apartment statuses across all months.');
+    expect(allMarkup).toContain('6.500');
+    expect(allMarkup).toContain('4.000');
+    expect(allMarkup).toContain('5.200');
+  });
+
+  it('places building sections in the right column of a 2-column layout only when building content is shown', () => {
+    const residentOnlyMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
+    expect(residentOnlyMarkup).not.toContain('lg:grid-cols-2');
+    expect(residentOnlyMarkup).not.toContain('Building overview');
+
+    state.canViewTotalBalance = true;
+    state.canViewAllPaymentStatuses = true;
+    const twoColumnMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
+    expect(twoColumnMarkup).toContain('lg:grid-cols-2');
+    expect(twoColumnMarkup).toContain('aria-label="Building overview"');
+
+    const [residentColumn = '', buildingColumn = ''] = twoColumnMarkup.split(
+      'aria-label="Building overview"',
+    );
+    expect(residentColumn).toContain('Remaining balance');
+    expect(residentColumn).toContain('This month in detail');
+    expect(residentColumn).toContain('Receipts this month');
+    expect(residentColumn).toContain('Monthly summary');
+    expect(residentColumn).not.toContain('Available balance');
+    expect(residentColumn).not.toContain('Building payment status');
+
+    expect(buildingColumn).toContain('Available balance');
+    expect(buildingColumn).toContain('Building payment status');
+  });
+
+  it('shows building shared expenses and notes in the right column without altering resident totals', () => {
+    state.periods[0].sharedAmountsMinor = { generator: 15000 };
+    state.periods[0].sharedNote = 'Diesel refill for February';
+    state.periods[1].sharedAmountsMinor = { generator: 5000 };
+    state.periods[1].sharedNote = 'January generator service';
+
+    const monthMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
+    const [, buildingColumn = ''] = monthMarkup.split('aria-label="Building overview"');
+    expect(buildingColumn).toContain('Shared expenses');
+    expect(buildingColumn).toContain('Generator');
+    expect(buildingColumn).toContain('15.000');
+    expect(buildingColumn).toContain('Diesel refill for February');
+    expect(buildingColumn).toContain('Paid from building funds — not charged to your apartment.');
+    expect(tableTotals(monthMarkup)).toContain('2.000');
+
+    const allMarkup = renderPage('/my?m=all', createElement(MyApartmentPage));
+    const [, allBuildingColumn = ''] = allMarkup.split('aria-label="Building overview"');
+    expect(allBuildingColumn).toContain('20.000');
+    expect(allBuildingColumn).toContain('February 2026:');
+    expect(allBuildingColumn).toContain('Diesel refill for February');
+    expect(allBuildingColumn).toContain('January 2026:');
+    expect(allBuildingColumn).toContain('January generator service');
+  });
+
+  it('shows period status badge and monthly notes for a selected month', () => {
+    state.periods[0].status = 'closed';
+    state.periods[0].notes = 'Elevator maintenance scheduled on Friday.';
+
+    const monthMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
+    expect(monthMarkup).toContain('>Closed<');
+    expect(monthMarkup).toContain('Notes:');
+    expect(monthMarkup).toContain('Elevator maintenance scheduled on Friday.');
+
+    const allMarkup = renderPage('/my?m=all', createElement(MyApartmentPage));
+    expect(allMarkup).not.toContain('>Closed<');
+    expect(allMarkup).not.toContain('Elevator maintenance scheduled on Friday.');
+  });
+
+  it('shows month-specific settled copy when other months still have unpaid balances', () => {
+    state.payments.push({
+      id: 'payment-settle-feb',
+      periodId: '2026-02',
+      apartmentId: '1',
+      serviceId: 'water',
+      amountMinor: 1300,
+      paidAt: null,
+      method: 'cash',
+      note: '',
+      recordedBy: 'admin',
+      createdAt: null,
+    });
+
+    const partialHistoryMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
+    expect(partialHistoryMarkup).toContain('This month is settled.');
+    expect(partialHistoryMarkup).not.toContain('All settled — thank you.');
+
+    state.amountsByPeriod = { '2026-02': { water: 2000 } };
+    const fullySettledMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
+    expect(fullySettledMarkup).toContain('All settled — thank you.');
+    expect(fullySettledMarkup).not.toContain('This month is settled.');
+  });
+
+  it('scopes receipts to the selected month and omits redundant apartment column', () => {
+    const monthMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
+    const receiptsCard = monthMarkup.match(/Receipts this month[\s\S]*?<\/section>/)?.[0] ?? '';
+    expect(receiptsCard).toContain('0.700');
+    expect(receiptsCard).not.toContain('0.500');
+    expect(receiptsCard).not.toContain('legacy');
+    expect(receiptsCard).not.toContain('>Apartment<');
+
+    const allMarkup = renderPage('/my?m=all', createElement(MyApartmentPage));
+    const allReceiptsCard = allMarkup.match(/All receipts[\s\S]*?<\/section>/)?.[0] ?? '';
+    expect(allReceiptsCard).toContain('0.500');
+    expect(allReceiptsCard).toContain('legacy');
+  });
+
+  it('highlights unpaid balances from other months and collapses active-only monthly summary by default', () => {
+    state.periods.push({
+      id: '2026-03',
+      year: 2026,
+      month: 3,
+      status: 'open',
+      notes: '',
+      sharedAmountsMinor: {},
+      sharedNote: '',
+      createdAt: null,
+      closedAt: null,
+    });
+
+    state.canViewAllPaymentStatuses = true;
+    const monthMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
+    expect(monthMarkup).toContain('You also have JOD');
+    expect(monthMarkup).toContain('4.000');
+    expect(monthMarkup).toContain('2 other month(s)');
+    expect(monthMarkup).toContain('View all time');
+
+    // Bill breakdown, Receipts, and Building payment status start expanded; Monthly summary starts collapsed.
+    expect(monthMarkup.match(/aria-expanded="true"/g)).toHaveLength(3);
+    expect(monthMarkup.match(/aria-expanded="false"/g)).toHaveLength(1);
+
+    const monthsSection = monthMarkup.match(/<section[^>]*>[\s\S]*?Monthly summary[\s\S]*?<\/section>/)?.[0] ?? '';
+    expect(monthsSection).toContain('aria-expanded="false"');
+    // 4 active months (2026-02, 2026-01, 2025-12, 2025-11), excluding empty 2026-03.
+    expect(monthsSection).toContain('>4<');
+    expect(monthsSection).not.toContain('March 2026');
+    expect(monthsSection).not.toContain('December 2025');
+
+    const allMarkup = renderPage('/my?m=all', createElement(MyApartmentPage));
+    expect(allMarkup).not.toContain('other month(s)');
+  });
+
   it('offers All time while keeping the newest month selected by default', () => {
     const markup = renderPage('/my', createElement(MyApartmentPage));
     expect(markup).toContain('<option value="all">All time</option>');
@@ -183,6 +391,32 @@ describe('resident dashboard period filter', () => {
     expect(breakdown).toContain('>old</td>');
     expect(breakdown).toContain('>legacy</td>');
     expect(breakdown).not.toContain('>unused</td>');
+  });
+
+  it('excludes building-wide shared services from resident view and printed statement', () => {
+    state.amountsByPeriod['2026-02'].generator = 7000;
+    state.payments.push({
+      id: 'shared-pay',
+      periodId: '2026-02',
+      apartmentId: '1',
+      serviceId: 'generator',
+      amountMinor: 7000,
+      paidAt: null,
+      method: 'cash',
+      note: '',
+      recordedBy: 'admin',
+      createdAt: null,
+    });
+
+    const pageMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
+    expect(pageMarkup).not.toContain('Generator');
+    expect(tableTotals(pageMarkup)).toContain('2.000');
+    expect(tableTotals(pageMarkup)).toContain('0.700');
+
+    const printMarkup = renderPage('/my/print?m=2026-02', createElement(PrintApartmentPage));
+    expect(printMarkup).not.toContain('Generator');
+    expect(tableTotals(printMarkup)).toContain('2.000');
+    expect(tableTotals(printMarkup)).toContain('0.700');
   });
 
   it('still filters to a specific historical month', () => {

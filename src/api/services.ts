@@ -5,7 +5,7 @@ import type { Service } from '@/types/models';
 export interface ServiceInput {
   nameEn: string;
   nameAr: string;
-  /** Building-wide expense: one total per month, split over all apartments. */
+  /** Building-wide expense: one total per month, deducted from available cash. */
   shared: boolean;
 }
 

@@ -9,13 +9,14 @@ describe('phone-only user profiles', () => {
   it('defaults legacy profiles to no extra privileges and preserves stored privileges', () => {
     expect(userFromSnap('legacy', { role: 'resident' }).privileges).toEqual({
       viewTotalBalance: false,
+      viewAllPaymentStatuses: false,
     });
     expect(
       userFromSnap('privileged', {
         role: 'resident',
-        privileges: { viewTotalBalance: true },
+        privileges: { viewTotalBalance: true, viewAllPaymentStatuses: true },
       }).privileges,
-    ).toEqual({ viewTotalBalance: true });
+    ).toEqual({ viewTotalBalance: true, viewAllPaymentStatuses: true });
   });
 
   it('does not expose or write a stored account email', () => {
@@ -33,6 +34,7 @@ describe('phone-only user profiles', () => {
     expect(userConverter.toFirestore(user)).not.toHaveProperty('email');
     expect(userConverter.toFirestore(user)).toHaveProperty('privileges', {
       viewTotalBalance: false,
+      viewAllPaymentStatuses: false,
     });
   });
 });

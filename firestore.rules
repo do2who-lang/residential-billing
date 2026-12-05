@@ -98,15 +98,23 @@ service cloud.firestore {
     }
 
     // --------------------------------------------------------------- payments
+    function validPaymentData(data) {
+      return data.amountMinor is int
+        && data.amountMinor > 0
+        && data.periodId is string
+        && data.apartmentId is string
+        && data.serviceId is string;
+    }
+
     match /payments/{paymentId} {
       allow read: if isAdmin() || ownsApartment(resource.data.apartmentId);
-      allow create: if isAdmin()
-        && request.resource.data.amountMinor is int
-        && request.resource.data.amountMinor > 0
-        && request.resource.data.periodId is string
-        && request.resource.data.apartmentId is string
-        && request.resource.data.serviceId is string;
-      allow update, delete: if isAdmin();
+      allow create: if isAdmin() && validPaymentData(request.resource.data);
+      allow update: if isAdmin()
+        && validPaymentData(request.resource.data)
+        && request.resource.data.periodId == resource.data.periodId
+        && request.resource.data.apartmentId == resource.data.apartmentId
+        && request.resource.data.serviceId == resource.data.serviceId;
+      allow delete: if isAdmin();
     }
 
     // Residents with this explicit privilege can read the published total,
@@ -115,6 +123,17 @@ service cloud.firestore {
       allow get: if isAdmin() || (
         isActiveProfile()
         && profile().get('privileges', {}).get('viewTotalBalance', false) == true
+      );
+      allow list: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Residents with this explicit privilege can read published building-wide
+    // payment statuses without gaining access to other apartments' private data.
+    match /paymentStatuses/{documentId} {
+      allow get: if isAdmin() || (
+        isActiveProfile()
+        && profile().get('privileges', {}).get('viewAllPaymentStatuses', false) == true
       );
       allow list: if isAdmin();
       allow write: if isAdmin();

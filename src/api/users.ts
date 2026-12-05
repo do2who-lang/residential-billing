@@ -50,7 +50,10 @@ export async function createResident(input: CreateResidentInput): Promise<Reside
         phone,
         displayName: input.displayName.trim() || formatPhoneNumber(phone),
         role: 'resident' satisfies Role,
-        privileges: { viewTotalBalance: false } satisfies UserPrivileges,
+        privileges: {
+          viewTotalBalance: false,
+          viewAllPaymentStatuses: false,
+        } satisfies UserPrivileges,
         apartmentId: input.apartmentId,
         active: true,
         createdAt: Timestamp.now(),

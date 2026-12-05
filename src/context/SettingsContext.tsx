@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { onSnapshot, setDoc } from 'firebase/firestore';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
 import { settingsDocRef } from '@/firebase/collections';
 import { isFirebaseConfigured } from '@/firebase/config';
 import { errorKey } from '@/lib/errors';
@@ -35,6 +36,8 @@ const SettingsContext = createContext<SettingsValue | null>(null);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const { firebaseUser, hasAccess } = useAuth();
+  const i18n = useI18n();
+  const applyDefaultLang = i18n?.applyDefaultLang;
   const uid = firebaseUser?.uid ?? null;
   const [settings, setSettings] = useState<BuildingSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(isFirebaseConfigured);
@@ -54,7 +57,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onSnapshot(
       settingsDocRef(),
       (snapshot) => {
-        setSettings(snapshot.exists() ? snapshot.data() : DEFAULT_SETTINGS);
+        if (snapshot.exists()) {
+          const loaded = snapshot.data();
+          setSettings(loaded);
+          applyDefaultLang?.(loaded.defaultLang);
+        } else {
+          setSettings(DEFAULT_SETTINGS);
+        }
         setLoading(false);
         setError(null);
       },
@@ -64,7 +73,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       },
     );
     return unsubscribe;
-  }, [uid, hasAccess]);
+  }, [uid, hasAccess, applyDefaultLang]);
 
   const saveSettings = useCallback(async (next: BuildingSettings) => {
     await setDoc(settingsDocRef(), next, { merge: true });

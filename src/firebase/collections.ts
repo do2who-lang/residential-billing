@@ -89,6 +89,11 @@ export function userFromSnap(uid: string, data: Record<string, unknown>): AppUse
         data.privileges !== null &&
         'viewTotalBalance' in data.privileges &&
         (data.privileges as { viewTotalBalance?: unknown }).viewTotalBalance === true,
+      viewAllPaymentStatuses:
+        typeof data.privileges === 'object' &&
+        data.privileges !== null &&
+        'viewAllPaymentStatuses' in data.privileges &&
+        (data.privileges as { viewAllPaymentStatuses?: unknown }).viewAllPaymentStatuses === true,
     },
     apartmentId: typeof data.apartmentId === 'string' && data.apartmentId ? data.apartmentId : null,
     active: bool(data.active, true),
@@ -308,6 +313,7 @@ export const paymentDocRef = (id: string) => doc(db, 'payments', id).withConvert
 export { db };
 export const userRawRef = (uid: string) => doc(db, 'users', uid);
 export const treasurySummaryRef = () => doc(db, 'treasury', 'summary');
+export const paymentStatusesSummaryRef = () => doc(db, 'paymentStatuses', 'summary');
 export const periodRawRef = (id: string) => doc(db, 'periods', id);
 export const paymentsRawCol = () => collection(db, 'payments');
 export const paymentRawRef = (id: string) => doc(db, 'payments', id);

@@ -13,7 +13,8 @@ export async function setChargeAmount(
   serviceId: string,
   amountMinor: number,
 ): Promise<void> {
-  const value = amountMinor === 0 ? deleteField() : Math.round(amountMinor);
+  const rounded = Math.max(0, Math.round(amountMinor));
+  const value = rounded === 0 ? deleteField() : rounded;
   await setDoc(
     chargeRawRef(periodId, apartmentId),
     { apartmentId, amountsMinor: { [serviceId]: value } },

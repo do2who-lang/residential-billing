@@ -102,14 +102,14 @@ export function BuildingStatement({
                 const cell = row.cells[service.id];
                 return (
                   <td key={service.id} className={cn(td, 'tnum text-end')}>
-                    {cell?.chargedMinor ? formatAmount(cell.chargedMinor, lang) : '—'}
+                    {cell?.chargedMinor ? formatAmount(cell.chargedMinor, lang, settings.currency) : '—'}
                   </td>
                 );
               })}
               <td className={cn(td, 'tnum text-end font-medium')}>
-                {formatAmount(row.chargedMinor, lang)}
+                {formatAmount(row.chargedMinor, lang, settings.currency)}
               </td>
-              <td className={cn(td, 'tnum text-end')}>{formatAmount(row.paidMinor, lang)}</td>
+              <td className={cn(td, 'tnum text-end')}>{formatAmount(row.paidMinor, lang, settings.currency)}</td>
               <td
                 className={cn(
                   td,
@@ -117,7 +117,7 @@ export function BuildingStatement({
                   row.outstandingMinor > 0 ? 'text-slate-900' : 'text-slate-500',
                 )}
               >
-                {row.outstandingMinor === 0 ? '—' : formatAmount(row.outstandingMinor, lang)}
+                {row.outstandingMinor === 0 ? '—' : formatAmount(row.outstandingMinor, lang, settings.currency)}
               </td>
             </tr>
           ))}
@@ -132,16 +132,16 @@ export function BuildingStatement({
               );
               return (
                 <td key={service.id} className={cn(td, 'tnum text-end')}>
-                  {formatAmount(total, lang)}
+                  {formatAmount(total, lang, settings.currency)}
                 </td>
               );
             })}
             <td className={cn(td, 'tnum text-end')}>
-              {formatAmount(view.totals.chargedMinor, lang)}
+              {formatAmount(view.totals.chargedMinor, lang, settings.currency)}
             </td>
-            <td className={cn(td, 'tnum text-end')}>{formatAmount(view.totals.paidMinor, lang)}</td>
+            <td className={cn(td, 'tnum text-end')}>{formatAmount(view.totals.paidMinor, lang, settings.currency)}</td>
             <td className={cn(td, 'tnum text-end')}>
-              {formatAmount(view.totals.outstandingMinor, lang)}
+              {formatAmount(view.totals.outstandingMinor, lang, settings.currency)}
             </td>
           </tr>
         </tfoot>
@@ -230,13 +230,13 @@ export function ApartmentStatement({
               <tr key={service.id}>
                 <td className={td}>{serviceName(service, lang)}</td>
                 <td className={cn(td, 'tnum text-end')}>
-                  {formatAmount(cell?.chargedMinor ?? 0, lang)}
+                  {formatAmount(cell?.chargedMinor ?? 0, lang, settings.currency)}
                 </td>
                 <td className={cn(td, 'tnum text-end')}>
-                  {formatAmount(cell?.paidMinor ?? 0, lang)}
+                  {formatAmount(cell?.paidMinor ?? 0, lang, settings.currency)}
                 </td>
                 <td className={cn(td, 'tnum text-end')}>
-                  {formatAmount(cell?.outstandingMinor ?? 0, lang)}
+                  {formatAmount(cell?.outstandingMinor ?? 0, lang, settings.currency)}
                 </td>
               </tr>
             );
@@ -245,9 +245,9 @@ export function ApartmentStatement({
         <tfoot>
           <tr className="bg-slate-50 font-semibold">
             <td className={td}>{t('billing.total')}</td>
-            <td className={cn(td, 'tnum text-end')}>{formatAmount(totals.chargedMinor, lang)}</td>
-            <td className={cn(td, 'tnum text-end')}>{formatAmount(totals.paidMinor, lang)}</td>
-            <td className={cn(td, 'tnum text-end')}>{formatAmount(totals.outstandingMinor, lang)}</td>
+            <td className={cn(td, 'tnum text-end')}>{formatAmount(totals.chargedMinor, lang, settings.currency)}</td>
+            <td className={cn(td, 'tnum text-end')}>{formatAmount(totals.paidMinor, lang, settings.currency)}</td>
+            <td className={cn(td, 'tnum text-end')}>{formatAmount(totals.outstandingMinor, lang, settings.currency)}</td>
           </tr>
         </tfoot>
       </table>
@@ -287,7 +287,7 @@ export function ApartmentStatement({
                   )}
                 </td>
                 <td className={cn(td, 'tnum text-end')}>
-                  {formatAmount(payment.amountMinor, lang)}
+                  {formatAmount(payment.amountMinor, lang, settings.currency)}
                 </td>
               </tr>
             ))}

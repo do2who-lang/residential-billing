@@ -50,29 +50,50 @@ function localeTag(locale: string): string {
   return locale === 'ar' ? ARABIC_LOCALE : 'en-JO';
 }
 
-/** "JOD 12.500" / "١٢٫٥٠٠ JOD" — always three decimals for JOD. */
+const currencyDecimalsCache = new Map<string, number>();
+
+/** Fraction digits for an ISO currency (3 for JOD, 2 for USD/EUR, 0 for JPY). */
+export function currencyDecimals(currency = 'JOD'): number {
+  const code = currency.trim().toUpperCase() || 'JOD';
+  const cached = currencyDecimalsCache.get(code);
+  if (cached !== undefined) return cached;
+  let decimals = 3;
+  try {
+    decimals =
+      new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions()
+        .maximumFractionDigits ?? 3;
+  } catch {
+    decimals = 3;
+  }
+  currencyDecimalsCache.set(code, decimals);
+  return decimals;
+}
+
+/** "JOD 12.500" / "$12.50" — uses the currency's standard decimal places. */
 export function formatMoney(minor: number, currency = 'JOD', locale = 'en'): string {
+  const decimals = currencyDecimals(currency);
   try {
     return new Intl.NumberFormat(localeTag(locale), {
       style: 'currency',
       currency,
-      minimumFractionDigits: 3,
-      maximumFractionDigits: 3,
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
     }).format(toMajor(minor));
   } catch {
-    return `${toMajor(minor).toFixed(3)} ${currency}`;
+    return `${toMajor(minor).toFixed(decimals)} ${currency}`;
   }
 }
 
 /** Amount without the currency symbol — used inside dense table cells. */
-export function formatAmount(minor: number, locale = 'en'): string {
+export function formatAmount(minor: number, locale = 'en', currency = 'JOD'): string {
+  const decimals = currencyDecimals(currency);
   try {
     return new Intl.NumberFormat(localeTag(locale), {
-      minimumFractionDigits: 3,
-      maximumFractionDigits: 3,
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
     }).format(toMajor(minor));
   } catch {
-    return toMajor(minor).toFixed(3);
+    return toMajor(minor).toFixed(decimals);
   }
 }
 

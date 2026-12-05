@@ -4,6 +4,7 @@ export type Role = 'admin' | 'resident';
 
 export interface UserPrivileges {
   viewTotalBalance: boolean;
+  viewAllPaymentStatuses: boolean;
 }
 
 export interface AppUser {
@@ -53,8 +54,8 @@ export interface Service {
   archived: boolean;
   order: number;
   /**
-   * Building-wide expense: the treasurer enters ONE total per month and it is
-   * split equally across every apartment instead of being typed per apartment.
+   * Building-wide expense: the treasurer enters ONE total per month; it is
+   * deducted from the available balance and never written to apartment charges.
    */
   shared: boolean;
   createdAt: Date | null;
@@ -72,7 +73,7 @@ export interface Period {
   notes: string;
   /**
    * Building-wide totals entered for shared services, in minor units:
-   * `serviceId -> total`. The per-apartment shares live in the charge docs.
+   * `serviceId -> total`. Never written into apartment charge documents.
    */
   sharedAmountsMinor: Record<string, number>;
   /** Free-text remark for the month's shared expenses (what the bills were for). */

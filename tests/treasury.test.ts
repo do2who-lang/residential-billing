@@ -3,6 +3,7 @@ import {
   computeTreasury,
   countedAtInputValue,
   resolveCountedAt,
+  resolveUpdatedCountedAt,
   sharedExpenses,
 } from '@/lib/treasury';
 import { toDateInputValue } from '@/lib/period';
@@ -238,5 +239,45 @@ describe('countedAtInputValue', () => {
 
   it('stays empty without a stored count or fallback', () => {
     expect(countedAtInputValue(null)).toBe('');
+  });
+});
+
+describe('resolveUpdatedCountedAt', () => {
+  const previousDate = new Date('2026-10-15T09:15:30');
+  const laterDay = new Date('2026-10-20T14:00:00');
+
+  it('preserves the exact previous timestamp when date and cash are unchanged', () => {
+    const result = resolveUpdatedCountedAt({
+      dateInput: '2026-10-15',
+      cashMinor: 50000,
+      previousDate,
+      previousCashMinor: 50000,
+      now: laterDay,
+    });
+    expect(result).toBe(previousDate);
+  });
+
+  it('resolves a new timestamp when the date changes', () => {
+    const result = resolveUpdatedCountedAt({
+      dateInput: '2026-10-20',
+      cashMinor: 50000,
+      previousDate,
+      previousCashMinor: 50000,
+      now: laterDay,
+    });
+    expect(result?.getTime()).toBe(laterDay.getTime());
+  });
+
+  it('resolves a new cutoff when the cash amount changes on the same date', () => {
+    const result = resolveUpdatedCountedAt({
+      dateInput: '2026-10-15',
+      cashMinor: 60000,
+      previousDate,
+      previousCashMinor: 50000,
+      now: laterDay,
+    });
+    expect(result).not.toBe(previousDate);
+    expect(result?.getDate()).toBe(15);
+    expect(result?.getHours()).toBe(23);
   });
 });

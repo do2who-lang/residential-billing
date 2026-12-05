@@ -242,3 +242,28 @@ export function countEmptyApartments(charges: Record<string, Charge>): number {
 export function sortPeriodsDesc(periods: Period[]): Period[] {
   return [...periods].sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
 }
+
+/**
+ * Computes CSS percentage heights for one month's bar in the dashboard trend chart.
+ *
+ * `barHeight` scales against `maxTrend` across all months, while `paidHeight` and
+ * `sharedHeight` are percentages of the bar's own height (`chargedMinor`).
+ */
+export function trendBarHeights(
+  point: {
+    apartmentMinor: number;
+    sharedMinor: number;
+    chargedMinor: number;
+    collectedMinor: number;
+  },
+  maxTrend: number,
+): { barHeight: number; paidHeight: number; sharedHeight: number } {
+  const safeMax = maxTrend > 0 ? maxTrend : 1;
+  const barHeight =
+    point.chargedMinor > 0 ? Math.max(3, Math.round((point.chargedMinor / safeMax) * 100)) : 3;
+  const collectedShown = Math.min(point.collectedMinor, point.apartmentMinor);
+  const barBase = point.chargedMinor > 0 ? point.chargedMinor : 1;
+  const paidHeight = Math.min(100, Math.round((collectedShown / barBase) * 100));
+  const sharedHeight = Math.min(100 - paidHeight, Math.round((point.sharedMinor / barBase) * 100));
+  return { barHeight, paidHeight, sharedHeight };
+}

@@ -5,8 +5,9 @@ import {
   paymentStatus,
   selectApartmentBilling,
   totalCharged,
+  trendBarHeights,
 } from '@/lib/billing';
-import { formatAmount, parseAmount, percent, toMajor, toMinor } from '@/lib/money';
+import { currencyDecimals, formatAmount, formatMoney, parseAmount, percent, toMajor, toMinor } from '@/lib/money';
 import {
   isValidPeriodId,
   parsePeriodId,
@@ -77,8 +78,14 @@ describe('money', () => {
     expect(parseAmount('')).toBeNull();
   });
 
-  it('formats with three decimals and computes percentages', () => {
+  it('formats with currency-aware decimals and computes percentages', () => {
+    expect(currencyDecimals('JOD')).toBe(3);
+    expect(currencyDecimals('USD')).toBe(2);
+    expect(currencyDecimals('EUR')).toBe(2);
     expect(formatAmount(1234500).replace(/,/g, '')).toBe('1234.500');
+    expect(formatAmount(1234500, 'en', 'USD').replace(/,/g, '')).toBe('1234.50');
+    expect(formatMoney(12500, 'USD', 'en')).toContain('12.50');
+    expect(formatMoney(12500, 'JOD', 'en')).toContain('12.500');
     expect(percent(50, 200)).toBe(25);
     expect(percent(1, 0)).toBe(0);
   });
@@ -266,5 +273,25 @@ describe('mergeChargesByApartment', () => {
     ).toEqual({
       '1': { id: '1', apartmentId: '1', amountsMinor: { sewage: 700 } },
     });
+  });
+});
+
+describe('trendBarHeights', () => {
+  it('scales paid and shared slices relative to the bar itself rather than maxTrend', () => {
+    expect(
+      trendBarHeights(
+        { apartmentMinor: 50000, sharedMinor: 0, chargedMinor: 50000, collectedMinor: 50000 },
+        100000,
+      ),
+    ).toEqual({ barHeight: 50, paidHeight: 100, sharedHeight: 0 });
+  });
+
+  it('caps paid and shared slices within 100% when advances exceed apartment charges', () => {
+    expect(
+      trendBarHeights(
+        { apartmentMinor: 60000, sharedMinor: 40000, chargedMinor: 100000, collectedMinor: 90000 },
+        100000,
+      ),
+    ).toEqual({ barHeight: 100, paidHeight: 60, sharedHeight: 40 });
   });
 });

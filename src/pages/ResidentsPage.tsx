@@ -39,6 +39,7 @@ export function ResidentsPage() {
   const [editApartmentId, setEditApartmentId] = useState('');
   const [editActive, setEditActive] = useState(true);
   const [editViewTotalBalance, setEditViewTotalBalance] = useState(false);
+  const [editViewAllPaymentStatuses, setEditViewAllPaymentStatuses] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [editSaving, setEditSaving] = useState(false);
 
@@ -82,6 +83,7 @@ export function ResidentsPage() {
     setEditApartmentId(user.apartmentId ?? '');
     setEditActive(user.active);
     setEditViewTotalBalance(user.privileges.viewTotalBalance);
+    setEditViewAllPaymentStatuses(user.privileges.viewAllPaymentStatuses);
     setEditError(null);
   };
 
@@ -95,7 +97,12 @@ export function ResidentsPage() {
         apartmentId: editApartmentId || null,
         ...(editing.uid !== profile?.uid ? { active: editActive } : {}),
         ...(editing.role === 'resident'
-          ? { privileges: { viewTotalBalance: editViewTotalBalance } }
+          ? {
+              privileges: {
+                viewTotalBalance: editViewTotalBalance,
+                viewAllPaymentStatuses: editViewAllPaymentStatuses,
+              },
+            }
           : {}),
       });
       setEditing(null);
@@ -419,7 +426,7 @@ export function ResidentsPage() {
             </Select>
           </Field>
           {editing?.role === 'resident' ? (
-            <fieldset className="rounded-lg border border-slate-200 p-3">
+            <fieldset className="space-y-2.5 rounded-lg border border-slate-200 p-3">
               <legend className="px-1 text-sm font-medium text-slate-700">
                 {t('residents.privileges')}
               </legend>
@@ -435,6 +442,19 @@ export function ResidentsPage() {
                   className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600"
                 />
                 <span>{t('residents.privileges.viewTotalBalance')}</span>
+              </label>
+              <label
+                htmlFor="edit-resident-view-all-payment-statuses"
+                className="flex cursor-pointer items-start gap-2 text-sm text-slate-700"
+              >
+                <input
+                  id="edit-resident-view-all-payment-statuses"
+                  type="checkbox"
+                  checked={editViewAllPaymentStatuses}
+                  onChange={(event) => setEditViewAllPaymentStatuses(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600"
+                />
+                <span>{t('residents.privileges.viewAllPaymentStatuses')}</span>
               </label>
             </fieldset>
           ) : null}

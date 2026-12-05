@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApartments } from '@/hooks/useApartments';
 import { useI18n } from '@/context/I18nContext';
-import { useAuth } from '@/context/AuthContext';
 import {
   createApartment,
   setApartmentArchived,
@@ -11,7 +10,6 @@ import {
 } from '@/api/apartments';
 import { errorKey } from '@/lib/errors';
 import { cn } from '@/lib/cn';
-import { userIdentifier } from '@/lib/users';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { ConfirmDialog, Modal } from '@/components/ui/Modal';
@@ -32,7 +30,6 @@ const EMPTY_FORM: ApartmentInput = {
 
 export function ApartmentsPage() {
   const { t } = useI18n();
-  const { profile } = useAuth();
   const { apartments, loading, error } = useApartments();
 
   const [query, setQuery] = useState('');
@@ -47,6 +44,7 @@ export function ApartmentsPage() {
 
   const [toArchive, setToArchive] = useState<Apartment | null>(null);
   const [archiving, setArchiving] = useState(false);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   const floors = useMemo(
     () =>
@@ -116,8 +114,12 @@ export function ApartmentsPage() {
     if (!toArchive) return;
     try {
       setArchiving(true);
+      setNotice(null);
       await setApartmentArchived(toArchive.id, !toArchive.archived);
       setToArchive(null);
+    } catch (err) {
+      setToArchive(null);
+      setNotice({ tone: 'error', text: t(errorKey(err)) });
     } finally {
       setArchiving(false);
     }
@@ -140,6 +142,12 @@ export function ApartmentsPage() {
           </Button>
         }
       />
+
+      {notice ? (
+        <Banner tone={notice.tone === 'success' ? 'success' : 'error'} className="mb-4">
+          {notice.text}
+        </Banner>
+      ) : null}
 
       <div className="card overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3">
@@ -358,8 +366,6 @@ export function ApartmentsPage() {
         onConfirm={() => void handleArchive()}
         onCancel={() => setToArchive(null)}
       />
-
-      <p className="mt-3 text-xs text-slate-400">{userIdentifier(profile)}</p>
     </>
   );
 }

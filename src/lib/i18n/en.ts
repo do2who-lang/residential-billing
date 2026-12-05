@@ -252,6 +252,7 @@ export const en = {
   'residents.role': 'Role',
   'residents.privileges': 'Privileges',
   'residents.privileges.viewTotalBalance': 'Can view the building total balance',
+  'residents.privileges.viewAllPaymentStatuses': "Can view all residents' payment status",
   'residents.status': 'Status',
   'residents.active': 'Active',
   'residents.inactive': 'Inactive',
@@ -282,6 +283,7 @@ export const en = {
   // ------------------------------------------------------------- treasury
   'treasury.title': 'Available balance',
   'treasury.syncError': 'Could not refresh the published building balance: {error}',
+  'paymentStatuses.syncError': 'Could not refresh the published payment statuses: {error}',
   'treasury.edit': 'Update cash',
   'treasury.breakdown': '{counted} counted on {date} + {since} collected since',
   'treasury.notSet':
@@ -302,7 +304,7 @@ export const en = {
   'settings.account': 'Your account',
   'settings.dataTitle': 'Firestore collections',
   'settings.dataHint':
-    'settings/building · users · apartments · services · periods/{month}/charges · payments · treasury/summary',
+    'settings/building · users · apartments · services · periods/{month}/charges · payments · treasury/summary · paymentStatuses/summary',
 
   'my.title': 'My apartment',
   'my.subtitle': 'Your charges and payments for {period}.',
@@ -311,7 +313,23 @@ export const en = {
   'my.paid': 'Paid',
   'my.balance': 'Remaining balance',
   'my.settled': 'All settled — thank you.',
+  'my.settledThisMonth': 'This month is settled.',
   'my.history': 'Payment history',
+  'my.paymentsPeriod': 'Receipts this month',
+  'my.paymentsAll': 'All receipts',
+  'my.monthsTitle': 'Monthly summary',
+  'my.noMonths': 'No billing months recorded yet.',
+  'my.otherMonthsUnpaid': 'You also have {amount} remaining across {count} other month(s).',
+  'my.viewAllTime': 'View all time',
+  'my.buildingOverview': 'Building overview',
+  'my.sharedExpensesSubtitle': 'Building-wide expenses for {period}.',
+  'my.sharedExpensesSubtitleAll': 'Building-wide expenses across all months.',
+  'my.sharedExpensesFootNote': 'Paid from building funds — not charged to your apartment.',
+  'my.buildingStatusesTitle': 'Building payment status',
+  'my.buildingStatusesSubtitle': 'Apartment statuses for {period}.',
+  'my.buildingStatusesSubtitleAll': 'Apartment statuses across all months.',
+  'my.buildingStatusesSettled': '{paid} / {billed} settled',
+  'my.buildingStatusesEmpty': 'No apartment statuses recorded for this range.',
   'my.noApartment':
     'Your account is not linked to an apartment yet. Please contact the building treasurer.',
   'my.services': 'This month in detail',

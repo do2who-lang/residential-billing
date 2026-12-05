@@ -12,6 +12,17 @@ interface AmountCellProps {
 }
 
 /**
+ * Parses an edited cell draft into non-negative minor units.
+ * Empty input clears the cell (`0`); invalid or negative values return `null`.
+ */
+export function parseCellDraft(draft: string): number | null {
+  if (draft.trim() === '') return 0;
+  const parsed = parseAmount(draft);
+  if (parsed === null || parsed < 0) return null;
+  return parsed;
+}
+
+/**
  * Inline money editor. Shows a formatted value at rest and a plain editable
  * string while focused, so typing "12.5" never fights with thousand separators.
  */
@@ -21,7 +32,8 @@ export function AmountCell({
   disabled,
   ariaLabel,
   className,
-}: AmountCellProps) {
+  currency = 'JOD',
+}: AmountCellProps & { currency?: string }) {
   const { lang } = useI18n();
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(() => toInputValue(valueMinor));
@@ -31,11 +43,12 @@ export function AmountCell({
   }, [valueMinor, focused]);
 
   const commit = () => {
-    const parsed = parseAmount(draft);
+    const parsed = parseCellDraft(draft);
     if (parsed === null) {
       setDraft(toInputValue(valueMinor));
       return;
     }
+    if (parsed === 0) setDraft('');
     if (parsed !== valueMinor) onCommit(parsed);
   };
 
@@ -46,7 +59,7 @@ export function AmountCell({
       dir="ltr"
       aria-label={ariaLabel}
       disabled={disabled}
-      value={focused ? draft : valueMinor === 0 ? '' : formatAmount(valueMinor, lang)}
+      value={focused ? draft : valueMinor === 0 ? '' : formatAmount(valueMinor, lang, currency)}
       placeholder="0.000"
       onFocus={() => {
         setDraft(toInputValue(valueMinor));

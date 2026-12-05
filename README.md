@@ -7,7 +7,7 @@ records the payments as they come in — everything is live and printable.
 - **Dynamic apartments** — add, edit, archive as the building changes.
 - **Dynamic services** — water, sewage, cleaning, generator, elevator… anything
   you bill for (`3` services today, `7` next year, no code changes).
-- **Monthly periods** — one `YYYY-MM` document per month, with `draft → open →
+- **Monthly periods** — one `YYYY-MM` document per month, with `open ↔
   closed` lifecycle and "copy last month's amounts" helpers. Copying transfers
   billed amounts and shared expenses, never payment receipts: new charges start
   unpaid, while receipts already in the target month remain unchanged. Monthly billing is
@@ -285,6 +285,7 @@ payments/{paymentId}         { periodId, apartmentId, serviceId, amountMinor,
                                paidAt, method: cash|bank|other, note, recordedBy, createdAt }
 treasury/summary             { availableMinor, countedMinor, countedAt, collectedSinceMinor,
                                paymentCount, spentMinor, expenseCount, unset, updatedAt }
+paymentStatuses/summary      { apartments, all, byPeriod, updatedAt }
 ```
 
 All money is stored as **integer minor units** (fils, `1 JOD = 1000`), never as a
@@ -312,11 +313,13 @@ available = cashOnHandMinor + Σ (payments recorded after cashCountedAt)
 This means you can adopt the app today with zero history: just enter the cash on
 hand and carry on recording payments.
 
-An admin can grant a resident the **Can view the building total balance**
-privilege in **Residents & access → Edit resident**. The resident then sees the
-published total in **My apartment**; this does not grant access to other
-apartments' payments. The summary is refreshed while an admin is signed in to
-the app, so it may be out of date while no admin session is active.
+An admin can grant a resident the **Can view the building total balance** or
+**Can view all residents' payment status** privileges in **Residents & access →
+Edit resident**. The resident then sees the published building total or
+per-apartment payment status summary in **My apartment**; neither privilege
+grants access to other apartments' detailed charges, payments, or contact
+details. Both summaries are refreshed while an admin is signed in to the app,
+so they may be out of date while no admin session is active.
 
 ## Typing an amount marks it paid
 
@@ -389,12 +392,8 @@ and the monthly billing page grows a *Shared expenses* card:
 apartment that had an amount gets the same amount, and the shared totals come
 along.
 
-The **paid state travels with the amounts**. If a cell was settled last month, the
-new month gets a matching payment (deterministic `cell__…` id, bank transfer,
-dated today, credited to whoever pressed the button), capped at the copied amount.
-A partly paid cell is copied as partly paid. Cells that were still owed last month
-stay **Unpaid**, so nothing is marked collected by accident. Deleting or editing
-those copied payments afterwards works like any other payment.
+Receipts are **never** copied: every copied apartment charge starts **Unpaid**,
+and any payments already recorded in the target month are left untouched.
 
 ## Last 6 months chart
 

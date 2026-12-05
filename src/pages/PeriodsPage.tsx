@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAllCharges } from '@/hooks/useCharges';
+import { useAllPayments } from '@/hooks/usePayments';
 import { usePeriods } from '@/hooks/usePeriods';
-import { useTrend } from '@/hooks/useTrend';
+import { useServices } from '@/hooks/useServices';
 import { useI18n } from '@/context/I18nContext';
 import { useSettings } from '@/context/SettingsContext';
-import { useAuth } from '@/context/AuthContext';
 import { createPeriod, deletePeriod } from '@/api/periods';
 import { errorKey } from '@/lib/errors';
 import { formatMoney, percent } from '@/lib/money';
 import { currentPeriodId, groupPeriodsByYear, periodLabel } from '@/lib/period';
 import { cn } from '@/lib/cn';
-import { userIdentifier } from '@/lib/users';
 import { PeriodStatusBadge } from '@/components/billing/StatusBadge';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { ConfirmDialog, Modal } from '@/components/ui/Modal';
@@ -23,9 +23,11 @@ import type { Period } from '@/types/models';
 export function PeriodsPage() {
   const { t, lang } = useI18n();
   const { settings } = useSettings();
-  const { profile } = useAuth();
   const navigate = useNavigate();
   const { periods, byId, loading, error } = usePeriods();
+  const { byPeriod } = useAllCharges();
+  const { payments } = useAllPayments();
+  const { services } = useServices();
 
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(currentPeriodId());
@@ -35,18 +37,38 @@ export function PeriodsPage() {
 
   const [toDelete, setToDelete] = useState<Period | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   const periodsByYear = useMemo(() => groupPeriodsByYear(periods), [periods]);
 
-  const trendIds = useMemo(() => periods.slice(0, 24).map((period) => period.id), [periods]);
-  const { points } = useTrend(trendIds);
+  const sharedServiceIds = useMemo(
+    () => new Set(services.filter((s) => s.shared).map((s) => s.id)),
+    [services],
+  );
+
   const totalsByPeriod = useMemo(() => {
-    const map: Record<string, { charged: number; collected: number }> = {};
-    for (const point of points) {
-      map[point.periodId] = { charged: point.chargedMinor, collected: point.collectedMinor };
+    const map: Record<string, { charged: number; collected: number; shared: number }> = {};
+    for (const period of periods) {
+      const shared = Object.values(period.sharedAmountsMinor ?? {}).reduce(
+        (sum, amount) => (amount && amount > 0 ? sum + amount : sum),
+        0,
+      );
+      map[period.id] = { charged: 0, collected: 0, shared };
+      const periodCharges = byPeriod[period.id] ?? {};
+      for (const charge of Object.values(periodCharges)) {
+        for (const [serviceId, amount] of Object.entries(charge.amountsMinor ?? {})) {
+          if (sharedServiceIds.has(serviceId)) continue;
+          map[period.id].charged += amount || 0;
+        }
+      }
+    }
+    for (const payment of payments) {
+      if (sharedServiceIds.has(payment.serviceId)) continue;
+      if (!map[payment.periodId]) continue;
+      map[payment.periodId].collected += payment.amountMinor;
     }
     return map;
-  }, [points]);
+  }, [periods, byPeriod, payments, sharedServiceIds]);
 
   const handleCreate = async () => {
     if (!month) return;
@@ -72,8 +94,12 @@ export function PeriodsPage() {
     if (!toDelete) return;
     try {
       setDeleting(true);
+      setNotice(null);
       await deletePeriod(toDelete.id);
       setToDelete(null);
+    } catch (err) {
+      setToDelete(null);
+      setNotice({ tone: 'error', text: t(errorKey(err)) });
     } finally {
       setDeleting(false);
     }
@@ -94,6 +120,12 @@ export function PeriodsPage() {
         }
       />
 
+      {notice ? (
+        <Banner tone={notice.tone === 'success' ? 'success' : 'error'} className="mb-4">
+          {notice.text}
+        </Banner>
+      ) : null}
+
       <div className="card overflow-hidden">
         {periods.length === 0 ? (
           <EmptyState
@@ -112,8 +144,10 @@ export function PeriodsPage() {
                 <tr>
                   <th className="text-start">{t('periods.month')}</th>
                   <th className="text-start">{t('periods.status')}</th>
-                  <th className="text-end">{t('periods.charged')}</th>
-                  <th className="text-end">{t('periods.collection')}</th>
+                  <th className="text-end">
+                    {t('periods.collection')} / {t('periods.charged')}
+                  </th>
+                  <th className="text-end">{t('shared.title')}</th>
                   <th className="w-40 text-start">{t('dashboard.collectionRate')}</th>
                   <th className="w-24" />
                 </tr>
@@ -148,11 +182,29 @@ export function PeriodsPage() {
                         <td>
                           <PeriodStatusBadge status={period.status} />
                         </td>
-                        <td className="tnum text-end text-slate-700">
-                          {totals ? formatMoney(totals.charged, settings.currency, lang) : '—'}
+                        <td className="tnum text-end">
+                          {totals ? (
+                            <div className="inline-flex flex-col items-end">
+                              <span className="font-medium text-emerald-700">
+                                {formatMoney(totals.collected, settings.currency, lang)}
+                              </span>
+                              <span className="text-xs text-slate-500">
+                                {t('common.of')} {formatMoney(totals.charged, settings.currency, lang)}
+                              </span>
+                            </div>
+                          ) : (
+                            '—'
+                          )}
                         </td>
-                        <td className="tnum text-end text-emerald-700">
-                          {totals ? formatMoney(totals.collected, settings.currency, lang) : '—'}
+                        <td
+                          className={cn(
+                            'tnum text-end',
+                            totals && totals.shared > 0 ? 'font-medium text-amber-700' : 'text-slate-400',
+                          )}
+                        >
+                          {totals && totals.shared > 0
+                            ? formatMoney(totals.shared, settings.currency, lang)
+                            : '—'}
                         </td>
                         <td>
                           <div className="flex items-center gap-2">
@@ -248,10 +300,6 @@ export function PeriodsPage() {
         onConfirm={() => void handleDelete()}
         onCancel={() => setToDelete(null)}
       />
-
-      <p className="mt-3 text-xs text-slate-400">
-        {userIdentifier(profile)} · {settings.currency}
-      </p>
     </>
   );
 }

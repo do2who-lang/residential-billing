@@ -80,7 +80,7 @@ export function PaymentsList({
                   </Badge>
                 </td>
                 <td className="tnum whitespace-nowrap text-end font-medium text-emerald-700">
-                  {formatAmount(payment.amountMinor, lang)}
+                  {formatAmount(payment.amountMinor, lang, settings.currency)}
                 </td>
                 <td className="max-w-[14rem] truncate text-slate-500">
                   {payment.note || '—'}

@@ -53,6 +53,7 @@ describe('compact shared expenses card', () => {
     expect(markup).toContain('Water');
     expect(markup).toContain(en['shared.deducted']);
     expect(markup).toContain('value="12.500"');
+    expect(markup).toContain('>JOD 12.500<');
   });
 
   it('uses a compact comments field that expands on focus', () => {

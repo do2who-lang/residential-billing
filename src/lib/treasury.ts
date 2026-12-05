@@ -149,3 +149,24 @@ export function countedAtInputValue(
 ): string {
   return toDateInputValue(countedAt ?? fallback);
 }
+
+/**
+ * Preserves `previousDate` verbatim when neither the cash amount nor the count
+ * date changed, so saving unrelated settings (like building name) never shifts
+ * the cutoff timestamp.
+ */
+export function resolveUpdatedCountedAt(params: {
+  dateInput: string;
+  cashMinor: number;
+  previousDate: Date | null;
+  previousCashMinor: number;
+  now?: Date;
+}): Date | null {
+  if (
+    params.dateInput === countedAtInputValue(params.previousDate) &&
+    params.cashMinor === params.previousCashMinor
+  ) {
+    return params.previousDate;
+  }
+  return resolveCountedAt(params.dateInput, params.now);
+}

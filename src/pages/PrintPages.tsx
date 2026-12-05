@@ -95,7 +95,12 @@ export function PrintApartmentPage({ apartmentId: explicitId }: PrintApartmentPr
       ? requested
       : (periods[0]?.id ?? currentPeriodId());
 
-  const { amounts, payments: periodPayments } = useMemo(
+  const sharedServiceIds = useMemo(
+    () => new Set(services.filter((s) => s.shared).map((s) => s.id)),
+    [services],
+  );
+
+  const { amounts, payments: rawPeriodPayments } = useMemo(
     () =>
       selectApartmentBilling({
         amountsByPeriod,
@@ -105,11 +110,18 @@ export function PrintApartmentPage({ apartmentId: explicitId }: PrintApartmentPr
     [amountsByPeriod, payments, periodId],
   );
 
+  const periodPayments = useMemo(
+    () => rawPeriodPayments.filter((payment) => !sharedServiceIds.has(payment.serviceId)),
+    [rawPeriodPayments, sharedServiceIds],
+  );
+
   const cells = useMemo(() => {
     const paidServiceIds = new Set(periodPayments.map((payment) => payment.serviceId));
-    const visible = services.filter(
-      (service) => !service.archived || Boolean(amounts[service.id]) || paidServiceIds.has(service.id),
-    );
+    const visible = services
+      .filter((service) => !service.shared)
+      .filter(
+        (service) => !service.archived || Boolean(amounts[service.id]) || paidServiceIds.has(service.id),
+      );
     const map: Record<
       string,
       { serviceId: string; chargedMinor: number; paidMinor: number; outstandingMinor: number; status: 'paid' | 'partial' | 'unpaid' | 'none' }

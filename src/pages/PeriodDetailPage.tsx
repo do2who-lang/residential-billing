@@ -75,10 +75,26 @@ export function PeriodDetailPage() {
   const previousPeriodId = shiftPeriodId(periodId, -1);
   const hasPrevious = byId.has(previousPeriodId);
 
-  const sharedServices = useMemo(() => activeServices.filter((s) => s.shared), [activeServices]);
+  const sharedServices = useMemo(
+    () =>
+      services.filter(
+        (service) =>
+          service.shared &&
+          (!service.archived || (period?.sharedAmountsMinor?.[service.id] ?? 0) > 0),
+      ),
+    [services, period],
+  );
   const sharedServiceIds = useMemo(
-    () => sharedServices.map((service) => service.id),
-    [sharedServices],
+    () => services.filter((service) => service.shared).map((service) => service.id),
+    [services],
+  );
+  const sharedTotalMinor = useMemo(
+    () =>
+      Object.values(period?.sharedAmountsMinor ?? {}).reduce(
+        (sum, amount) => (amount && amount > 0 ? sum + amount : sum),
+        0,
+      ),
+    [period],
   );
 
   // Repair pass: earlier builds split a shared bill into per-apartment charges
@@ -303,7 +319,7 @@ export function PeriodDetailPage() {
       {!editable ? <Banner tone="info" className="mb-4">{t('periods.closedHint')}</Banner> : null}
       {period.notes ? <p className="mb-4 text-sm text-slate-500">{period.notes}</p> : null}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <StatCard
           label={t('dashboard.totalCharged')}
           value={formatMoney(view.totals.chargedMinor, settings.currency, lang)}
@@ -324,12 +340,19 @@ export function PeriodDetailPage() {
           tone="brand"
           hint={`${view.totals.paidApartmentCount} / ${view.totals.apartmentCount}`}
         />
+        <StatCard
+          label={t('shared.title')}
+          value={formatMoney(sharedTotalMinor, settings.currency, lang)}
+          tone={sharedTotalMinor > 0 ? 'warning' : 'neutral'}
+          hint={sharedTotalMinor > 0 ? t('shared.deducted') : t('shared.notSet')}
+        />
       </div>
 
       <SharedExpensesCard
         period={period}
         services={sharedServices}
         editable={editable}
+        currency={settings.currency}
         onNotice={(tone, text) => setNotice({ tone, text })}
       />
 
@@ -375,6 +398,7 @@ export function PeriodDetailPage() {
           <BillingGrid
             view={view}
             editable={editable}
+            currency={settings.currency}
             onAmountChange={(apartmentId, serviceId, minor) =>
               void handleAmountChange(apartmentId, serviceId, minor)
             }

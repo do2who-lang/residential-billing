@@ -7,7 +7,7 @@ import { usePeriods } from '@/hooks/usePeriods';
 import { useServices } from '@/hooks/useServices';
 import { useI18n } from '@/context/I18nContext';
 import { useSettings } from '@/context/SettingsContext';
-import { computeBilling, mergeChargesByApartment, serviceName } from '@/lib/billing';
+import { computeBilling, mergeChargesByApartment, serviceName, trendBarHeights } from '@/lib/billing';
 import { formatAmount, formatMoney, percent } from '@/lib/money';
 import { periodLabel, recentPeriodIds } from '@/lib/period';
 import { cn } from '@/lib/cn';
@@ -267,15 +267,15 @@ export function DashboardPage() {
                             </Badge>
                           ) : null}
                         </td>
-                        <td className="tnum text-end text-slate-700">{formatAmount(charged, lang)}</td>
-                        <td className="tnum text-end text-emerald-700">{formatAmount(paid, lang)}</td>
+                        <td className="tnum text-end text-slate-700">{formatAmount(charged, lang, settings.currency)}</td>
+                        <td className="tnum text-end text-emerald-700">{formatAmount(paid, lang, settings.currency)}</td>
                         <td
                           className={cn(
                             'tnum text-end',
                             outstanding > 0 ? 'text-rose-600' : 'text-slate-400',
                           )}
                         >
-                          {formatAmount(outstanding, lang)}
+                          {formatAmount(outstanding, lang, settings.currency)}
                         </td>
                         <td>
                           <div className="flex items-center gap-2">
@@ -304,18 +304,10 @@ export function DashboardPage() {
                 {trendPoints.map((point) => {
                 // Heights are percentages, so the bar column must own a definite
                 // height — otherwise every bar collapses to nothing.
-                const height = Math.max(3, Math.round((point.chargedMinor / maxTrend) * 100));
-                // Advances are possible, but the stacked parts are measured
-                // against apartment charges so the grey "unpaid" slice never
-                // goes negative.
                 const collectedShown = Math.min(point.collectedMinor, point.apartmentMinor);
-                const paidHeight = Math.min(
-                  100,
-                  Math.round((collectedShown / maxTrend) * 100),
-                );
-                const sharedHeight = Math.min(
-                  100,
-                  Math.round((point.sharedMinor / maxTrend) * 100),
+                const { barHeight: height, paidHeight, sharedHeight } = trendBarHeights(
+                  point,
+                  maxTrend,
                 );
                 return (
                   <div
@@ -362,14 +354,14 @@ export function DashboardPage() {
                     </div>
                     <div className="w-full text-center text-[9px] leading-tight tabular-nums">
                       <p className="truncate text-slate-500">
-                        {formatAmount(point.chargedMinor, lang)}
+                        {formatAmount(point.chargedMinor, lang, settings.currency)}
                       </p>
                       <p className="truncate font-semibold text-brand-700">
-                        {formatAmount(point.collectedMinor, lang)}
+                        {formatAmount(point.collectedMinor, lang, settings.currency)}
                       </p>
                       {point.sharedMinor > 0 ? (
                         <p className="truncate font-semibold text-amber-600">
-                          {formatAmount(point.sharedMinor, lang)}
+                          {formatAmount(point.sharedMinor, lang, settings.currency)}
                         </p>
                       ) : null}
                     </div>
@@ -406,7 +398,7 @@ export function DashboardPage() {
         </div>
 
         <div className="min-w-0 space-y-4 self-start">
-          <ApartmentStats rows={view.rows} services={view.services} />
+          <ApartmentStats rows={view.rows} services={view.services} currency={settings.currency} />
 
           <SectionCard
             title={t('dashboard.unpaid')}
@@ -442,7 +434,7 @@ export function DashboardPage() {
                       </div>
                       <div className="text-end">
                         <p className="tnum text-sm font-semibold text-rose-600">
-                          {formatAmount(row.outstandingMinor, lang)}
+                          {formatAmount(row.outstandingMinor, lang, settings.currency)}
                         </p>
                         <PaymentStatusBadge status={row.status} />
                       </div>

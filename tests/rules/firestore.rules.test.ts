@@ -67,12 +67,20 @@ async function seed(): Promise<void> {
           role: 'resident',
           active: true,
           apartmentId: 'apt-2',
-          privileges: { viewTotalBalance: true },
+          privileges: { viewTotalBalance: true, viewAllPaymentStatuses: true },
         },
       ],
       [`users/${INACTIVE}`, { role: 'resident', active: false, apartmentId: 'apt-1' }],
       ['settings/building', { name: 'My Building', currency: 'JOD', defaultLang: 'en' }],
       ['treasury/summary', { availableMinor: 12345, unset: false }],
+      [
+        'paymentStatuses/summary',
+        {
+          apartments: [{ id: 'apt-1', name: 'Apartment 1', floor: '', number: '', order: 0 }],
+          all: { 'apt-1': 'paid' },
+          byPeriod: { '2026-01': { 'apt-1': 'paid' } },
+        },
+      ],
       ['apartments/apt-1', { name: 'Apartment 1', archived: false, order: 0 }],
       ['apartments/apt-2', { name: 'Apartment 2', archived: false, order: 1 }],
       ['services/water', { nameEn: 'Water', nameAr: 'ماء', archived: false, order: 0 }],
@@ -217,6 +225,17 @@ describe('admin', () => {
     await assertFails(setDoc(doc(db, 'payments/bad-6'), missingService));
   });
 
+  it('validates payment updates and locks periodId, apartmentId, and serviceId', async () => {
+    const db = adminDb();
+    await assertSucceeds(updateDoc(doc(db, 'payments/pay-1'), { amountMinor: 4000, method: 'bank' }));
+    await assertFails(updateDoc(doc(db, 'payments/pay-1'), { amountMinor: 0 }));
+    await assertFails(updateDoc(doc(db, 'payments/pay-1'), { amountMinor: -500 }));
+    await assertFails(updateDoc(doc(db, 'payments/pay-1'), { amountMinor: '4000' }));
+    await assertFails(updateDoc(doc(db, 'payments/pay-1'), { periodId: '2026-02' }));
+    await assertFails(updateDoc(doc(db, 'payments/pay-1'), { apartmentId: 'apt-2' }));
+    await assertFails(updateDoc(doc(db, 'payments/pay-1'), { serviceId: 'sewage' }));
+  });
+
   it('invites a resident and manages their profile', async () => {
     const db = adminDb();
     await assertSucceeds(
@@ -337,6 +356,18 @@ describe('resident', () => {
     await assertFails(setDoc(doc(db, 'treasury/summary'), { availableMinor: 0 }));
     await assertFails(
       updateDoc(doc(db, 'users', RESIDENT_2), { 'privileges.viewTotalBalance': false }),
+    );
+  });
+
+  it('reads published payment statuses only when granted the privilege', async () => {
+    await assertFails(getDoc(doc(resident1Db(), 'paymentStatuses/summary')));
+    const db = resident2Db();
+    expect((await assertSucceeds(getDoc(doc(db, 'paymentStatuses/summary')))).data()?.all)
+      .toEqual({ 'apt-1': 'paid' });
+    await assertFails(getDocs(collection(db, 'paymentStatuses')));
+    await assertFails(setDoc(doc(db, 'paymentStatuses/summary'), { all: {} }));
+    await assertFails(
+      updateDoc(doc(db, 'users', RESIDENT_2), { 'privileges.viewAllPaymentStatuses': false }),
     );
   });
 

@@ -198,7 +198,7 @@ export function PaymentDialog({
                   <tr key={service.id} className="border-b border-slate-100 last:border-0">
                     <td className="px-3 py-2 text-slate-700">{serviceName(service, lang)}</td>
                     <td className="tnum px-3 py-2 text-end font-medium text-slate-900">
-                      {formatAmount(cells[service.id]?.outstandingMinor ?? 0, lang)}
+                      {formatAmount(cells[service.id]?.outstandingMinor ?? 0, lang, settings.currency)}
                     </td>
                   </tr>
                 ))}

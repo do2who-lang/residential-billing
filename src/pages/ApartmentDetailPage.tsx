@@ -21,7 +21,7 @@ import { PeriodNav } from '@/components/billing/PeriodNav';
 import { PaymentDialog } from '@/components/billing/PaymentDialog';
 import { PaymentStatusBadge } from '@/components/billing/StatusBadge';
 import { PaymentsList } from '@/components/billing/PaymentsList';
-import { Button, buttonClass } from '@/components/ui/Button';
+import { buttonClass } from '@/components/ui/Button';
 import { Banner, EmptyState, LoadingBlock } from '@/components/ui/Feedback';
 import { Icon } from '@/components/ui/Icon';
 import { ConfirmDialog } from '@/components/ui/Modal';
@@ -56,26 +56,37 @@ export function ApartmentDetailPage() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  const sharedServiceIds = useMemo(
+    () => new Set(services.filter((s) => s.shared).map((s) => s.id)),
+    [services],
+  );
+  const visiblePayments = useMemo(
+    () => payments.filter((payment) => !sharedServiceIds.has(payment.serviceId)),
+    [payments, sharedServiceIds],
+  );
+
   /** Union of every period that has either a charge or a payment for this apartment. */
   const historyIds = useMemo(() => {
     const ids = new Set<string>(periods.map((period) => period.id));
     Object.keys(amountsByPeriod).forEach((id) => ids.add(id));
-    payments.forEach((payment) => ids.add(payment.periodId));
+    visiblePayments.forEach((payment) => ids.add(payment.periodId));
     return Array.from(ids).sort(comparePeriodsDesc);
-  }, [periods, amountsByPeriod, payments]);
+  }, [periods, amountsByPeriod, visiblePayments]);
 
   const selectedAmounts = amountsByPeriod[periodId] ?? {};
   const selectedPayments = useMemo(
-    () => payments.filter((payment) => payment.periodId === periodId),
-    [payments, periodId],
+    () => visiblePayments.filter((payment) => payment.periodId === periodId),
+    [visiblePayments, periodId],
   );
 
   const selectedServices = useMemo(() => {
     const paidServiceIds = new Set(selectedPayments.map((payment) => payment.serviceId));
-    return services.filter(
-      (service) =>
-        !service.archived || Boolean(selectedAmounts[service.id]) || paidServiceIds.has(service.id),
-    );
+    return services
+      .filter((service) => !service.shared)
+      .filter(
+        (service) =>
+          !service.archived || Boolean(selectedAmounts[service.id]) || paidServiceIds.has(service.id),
+      );
   }, [services, selectedAmounts, selectedPayments]);
 
   const selectedCells = useMemo(() => {
@@ -109,16 +120,17 @@ export function ApartmentDetailPage() {
   const history = useMemo(
     () =>
       historyIds.map((id) => {
-        const charged = Object.values(amountsByPeriod[id] ?? {}).reduce(
-          (sum, amount) => sum + (amount || 0),
+        const charged = Object.entries(amountsByPeriod[id] ?? {}).reduce(
+          (sum, [serviceId, amount]) =>
+            sharedServiceIds.has(serviceId) ? sum : sum + (amount || 0),
           0,
         );
-        const paid = payments
+        const paid = visiblePayments
           .filter((payment) => payment.periodId === id)
           .reduce((sum, payment) => sum + payment.amountMinor, 0);
         return { periodId: id, charged, paid, outstanding: charged - paid };
       }),
-    [historyIds, amountsByPeriod, payments],
+    [historyIds, amountsByPeriod, visiblePayments, sharedServiceIds],
   );
 
   /** A closed month stays locked, exactly like on the period page. */
@@ -235,7 +247,7 @@ export function ApartmentDetailPage() {
         <StatCard
           label={t('payments.title')}
           value={String(selectedPayments.length)}
-          hint={formatMoney(payments.reduce((s, p) => s + p.amountMinor, 0), settings.currency, lang)}
+          hint={formatMoney(visiblePayments.reduce((s, p) => s + p.amountMinor, 0), settings.currency, lang)}
         />
       </div>
 
@@ -273,9 +285,9 @@ export function ApartmentDetailPage() {
                   return (
                     <tr key={service.id}>
                       <td className="font-medium text-slate-700">{serviceName(service, lang)}</td>
-                      <td className="tnum text-end">{formatAmount(cell?.chargedMinor ?? 0, lang)}</td>
+                      <td className="tnum text-end">{formatAmount(cell?.chargedMinor ?? 0, lang, settings.currency)}</td>
                       <td className="tnum text-end text-emerald-700">
-                        {formatAmount(cell?.paidMinor ?? 0, lang)}
+                        {formatAmount(cell?.paidMinor ?? 0, lang, settings.currency)}
                       </td>
                       <td
                         className={cn(
@@ -283,7 +295,7 @@ export function ApartmentDetailPage() {
                           (cell?.outstandingMinor ?? 0) > 0 ? 'text-rose-600' : 'text-slate-400',
                         )}
                       >
-                        {formatAmount(cell?.outstandingMinor ?? 0, lang)}
+                        {formatAmount(cell?.outstandingMinor ?? 0, lang, settings.currency)}
                       </td>
                       <td className="text-center">
                         <PaymentStatusBadge status={status} />
@@ -298,13 +310,13 @@ export function ApartmentDetailPage() {
                     {t('billing.total')}
                   </td>
                   <td className="tnum px-3 py-2 text-end font-semibold">
-                    {formatAmount(selectedTotals.chargedMinor, lang)}
+                    {formatAmount(selectedTotals.chargedMinor, lang, settings.currency)}
                   </td>
                   <td className="tnum px-3 py-2 text-end font-semibold text-emerald-700">
-                    {formatAmount(selectedTotals.paidMinor, lang)}
+                    {formatAmount(selectedTotals.paidMinor, lang, settings.currency)}
                   </td>
                   <td className="tnum px-3 py-2 text-end font-semibold">
-                    {formatAmount(selectedTotals.outstandingMinor, lang)}
+                    {formatAmount(selectedTotals.outstandingMinor, lang, settings.currency)}
                   </td>
                   <td />
                 </tr>
@@ -345,9 +357,9 @@ export function ApartmentDetailPage() {
                           {periodLabel(row.periodId, lang)}
                         </button>
                       </td>
-                      <td className="tnum text-end">{formatAmount(row.charged, lang)}</td>
+                      <td className="tnum text-end">{formatAmount(row.charged, lang, settings.currency)}</td>
                       <td className="tnum text-end text-emerald-700">
-                        {formatAmount(row.paid, lang)}
+                        {formatAmount(row.paid, lang, settings.currency)}
                       </td>
                       <td
                         className={cn(
@@ -355,7 +367,7 @@ export function ApartmentDetailPage() {
                           row.outstanding > 0 ? 'text-rose-600' : 'text-slate-400',
                         )}
                       >
-                        {formatAmount(row.outstanding, lang)}
+                        {formatAmount(row.outstanding, lang, settings.currency)}
                       </td>
                       <td className="text-center">
                         <PaymentStatusBadge status={paymentStatus(row.charged, row.paid)} />
@@ -368,17 +380,9 @@ export function ApartmentDetailPage() {
           )}
         </SectionCard>
 
-        <SectionCard
-          title={t('my.history')}
-          noPadding
-          actions={
-            <Button variant="ghost" size="sm" icon="printer" disabled>
-              {t('statement.title')}
-            </Button>
-          }
-        >
+        <SectionCard title={t('my.history')} noPadding>
           <PaymentsList
-            payments={payments}
+            payments={visiblePayments}
             services={services}
             apartments={apartments}
             editable
