@@ -288,6 +288,7 @@ export function PeriodDetailPage() {
     <>
       <PageHeader
         title={periodLabel(period.id, lang)}
+        meta={<PeriodStatusBadge status={period.status} />}
         subtitle={t('periods.subtitle')}
         actions={
           <>
@@ -295,7 +296,6 @@ export function PeriodDetailPage() {
               <Icon name="chevron-left" className="h-4 w-4 rtl:rotate-180" />
               {t('action.back')}
             </Link>
-            <PeriodStatusBadge status={period.status} />
             <Link
               to={`/periods/${period.id}/print`}
               className={buttonClass('secondary', 'md')}

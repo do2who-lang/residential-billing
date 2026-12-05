@@ -315,8 +315,6 @@ export const en = {
   'my.settled': 'All settled — thank you.',
   'my.settledThisMonth': 'This month is settled.',
   'my.history': 'Payment history',
-  'my.paymentsPeriod': 'Receipts this month',
-  'my.paymentsAll': 'All receipts',
   'my.monthsTitle': 'Monthly summary',
   'my.noMonths': 'No billing months recorded yet.',
   'my.otherMonthsUnpaid': 'You also have {amount} remaining across {count} other month(s).',

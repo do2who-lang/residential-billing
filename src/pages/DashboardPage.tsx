@@ -173,6 +173,7 @@ export function DashboardPage() {
     <>
       <PageHeader
         title={t('dashboard.title')}
+        meta={period ? <PeriodStatusBadge status={period.status} /> : null}
         subtitle={
           selectedMonth
             ? t('dashboard.subtitle', { period: periodLabel(selectedMonth, lang) })
@@ -180,7 +181,6 @@ export function DashboardPage() {
         }
         actions={
           <>
-            {period ? <PeriodStatusBadge status={period.status} /> : null}
             <PeriodNav
               periodId={selectedMonth ?? ALL_PERIODS}
               periods={periods}

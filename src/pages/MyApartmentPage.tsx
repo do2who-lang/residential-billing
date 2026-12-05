@@ -12,7 +12,7 @@ import { useI18n } from '@/context/I18nContext';
 import { useSettings } from '@/context/SettingsContext';
 import { paymentStatus, selectApartmentBilling, serviceName } from '@/lib/billing';
 import { formatAmount, formatMoney, percent } from '@/lib/money';
-import { comparePeriodsDesc, currentPeriodId, formatDate, periodLabel } from '@/lib/period';
+import { comparePeriodsDesc, currentPeriodId, periodLabel } from '@/lib/period';
 import { errorKey } from '@/lib/errors';
 import { cn } from '@/lib/cn';
 import { BuildingPaymentStatusesCard } from '@/components/billing/BuildingPaymentStatusesCard';
@@ -50,10 +50,6 @@ export function MyApartmentPage() {
 
   const sharedServiceIds = useMemo(
     () => new Set(services.filter((s) => s.shared).map((s) => s.id)),
-    [services],
-  );
-  const serviceById = useMemo(
-    () => new Map(services.map((service) => [service.id, service])),
     [services],
   );
   const visiblePayments = useMemo(
@@ -313,62 +309,6 @@ export function MyApartmentPage() {
     </SectionCard>
   );
 
-  const receiptsCard = (
-    <SectionCard
-      title={t(isAll ? 'my.paymentsAll' : 'my.paymentsPeriod')}
-      collapsible
-      actions={
-        selectedPayments.length > 0 ? (
-          <Badge tone="neutral">
-            {selectedPayments.length} · {formatMoney(totals.paid, settings.currency, lang)}
-          </Badge>
-        ) : null
-      }
-      noPadding
-    >
-      {selectedPayments.length === 0 ? (
-        <EmptyState icon="wallet" title={t('payments.none')} />
-      ) : (
-        <ul className="divide-y divide-slate-100">
-          {selectedPayments.map((payment) => {
-            const service = serviceById.get(payment.serviceId);
-            return (
-              <li
-                key={payment.id}
-                className="flex items-start justify-between gap-3 px-4 py-3 sm:px-5"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium text-slate-800">
-                      {serviceName(service, lang)}
-                    </p>
-                    <Badge tone={payment.method === 'bank' ? 'info' : 'neutral'}>
-                      {t(
-                        payment.method === 'bank'
-                          ? 'payments.bank'
-                          : payment.method === 'other'
-                            ? 'payments.other'
-                            : 'payments.cash',
-                      )}
-                    </Badge>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {formatDate(payment.paidAt, lang)}
-                    {isAll ? ` · ${periodLabel(payment.periodId, lang)}` : ''}
-                    {payment.note ? ` · ${payment.note}` : ''}
-                  </p>
-                </div>
-                <p className="tnum shrink-0 text-sm font-semibold text-emerald-700">
-                  {formatMoney(payment.amountMinor, settings.currency, lang)}
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </SectionCard>
-  );
-
   const monthsCard = (
     <SectionCard
       title={t('my.monthsTitle')}
@@ -430,6 +370,7 @@ export function MyApartmentPage() {
     <>
       <PageHeader
         title={apartment?.name ?? t('my.title')}
+        meta={selectedPeriod ? <PeriodStatusBadge status={selectedPeriod.status} /> : null}
         subtitle={[
           apartmentMeta,
           isAll ? t('my.subtitleAll') : t('my.subtitle', { period: periodLabel(periodId, lang) }),
@@ -438,7 +379,6 @@ export function MyApartmentPage() {
           .join(' · ')}
         actions={
           <>
-            {selectedPeriod ? <PeriodStatusBadge status={selectedPeriod.status} /> : null}
             <PeriodNav
               periodId={periodId}
               periods={periods}
@@ -446,9 +386,14 @@ export function MyApartmentPage() {
               allLabel={t('common.allTime')}
               onChange={(next) => setParams({ m: next })}
             />
-            <Link to={`/my/print?m=${periodId}`} className={buttonClass('secondary', 'md')}>
+            <Link
+              to={`/my/print?m=${periodId}`}
+              className={buttonClass('secondary', 'md')}
+              aria-label={t('common.printStatement')}
+            >
               <Icon name="printer" className="h-4 w-4" />
-              {t('common.printStatement')}
+              <span className="hidden lg:inline">{t('common.printStatement')}</span>
+              <span className="lg:hidden">{t('action.print')}</span>
             </Link>
           </>
         }
@@ -463,14 +408,13 @@ export function MyApartmentPage() {
 
       {hasBuildingContent ? (
         <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-          {/* Left column: Resident account status, breakdown, receipts, and monthly summary */}
+          {/* Left column: Resident account status, breakdown, and monthly summary */}
           <div className="min-w-0 space-y-4">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               {t('my.title')}
             </h2>
             {heroCard}
             {breakdownCard}
-            {receiptsCard}
             {monthsCard}
           </div>
 
@@ -513,7 +457,6 @@ export function MyApartmentPage() {
           <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
             <div className="min-w-0 space-y-4 lg:col-span-2">
               {breakdownCard}
-              {receiptsCard}
             </div>
             <div className="min-w-0 space-y-4">
               {monthsCard}

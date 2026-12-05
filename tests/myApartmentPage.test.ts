@@ -242,7 +242,6 @@ describe('resident dashboard period filter', () => {
     );
     expect(residentColumn).toContain('Remaining balance');
     expect(residentColumn).toContain('This month in detail');
-    expect(residentColumn).toContain('Receipts this month');
     expect(residentColumn).toContain('Monthly summary');
     expect(residentColumn).not.toContain('Available balance');
     expect(residentColumn).not.toContain('Building payment status');
@@ -281,6 +280,10 @@ describe('resident dashboard period filter', () => {
 
     const monthMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
     expect(monthMarkup).toContain('>Closed<');
+    // The status sits beside the page title, so the month picker and print action share one row.
+    const badgeIndex = monthMarkup.indexOf('>Closed<');
+    expect(badgeIndex).toBeGreaterThan(monthMarkup.indexOf('<h1'));
+    expect(badgeIndex).toBeLessThan(monthMarkup.indexOf('<select'));
     expect(monthMarkup).toContain('Notes:');
     expect(monthMarkup).toContain('Elevator maintenance scheduled on Friday.');
 
@@ -313,18 +316,12 @@ describe('resident dashboard period filter', () => {
     expect(fullySettledMarkup).not.toContain('This month is settled.');
   });
 
-  it('scopes receipts to the selected month and omits redundant apartment column', () => {
+  it('does not render the receipts list section', () => {
     const monthMarkup = renderPage('/my?m=2026-02', createElement(MyApartmentPage));
-    const receiptsCard = monthMarkup.match(/Receipts this month[\s\S]*?<\/section>/)?.[0] ?? '';
-    expect(receiptsCard).toContain('0.700');
-    expect(receiptsCard).not.toContain('0.500');
-    expect(receiptsCard).not.toContain('legacy');
-    expect(receiptsCard).not.toContain('>Apartment<');
+    expect(monthMarkup).not.toContain('Receipts this month');
 
     const allMarkup = renderPage('/my?m=all', createElement(MyApartmentPage));
-    const allReceiptsCard = allMarkup.match(/All receipts[\s\S]*?<\/section>/)?.[0] ?? '';
-    expect(allReceiptsCard).toContain('0.500');
-    expect(allReceiptsCard).toContain('legacy');
+    expect(allMarkup).not.toContain('All receipts');
   });
 
   it('highlights unpaid balances from other months and collapses active-only monthly summary by default', () => {
@@ -347,8 +344,8 @@ describe('resident dashboard period filter', () => {
     expect(monthMarkup).toContain('2 other month(s)');
     expect(monthMarkup).toContain('View all time');
 
-    // Bill breakdown, Receipts, and Building payment status start expanded; Monthly summary starts collapsed.
-    expect(monthMarkup.match(/aria-expanded="true"/g)).toHaveLength(3);
+    // Bill breakdown and Building payment status start expanded; Monthly summary starts collapsed.
+    expect(monthMarkup.match(/aria-expanded="true"/g)).toHaveLength(2);
     expect(monthMarkup.match(/aria-expanded="false"/g)).toHaveLength(1);
 
     const monthsSection = monthMarkup.match(/<section[^>]*>[\s\S]*?Monthly summary[\s\S]*?<\/section>/)?.[0] ?? '';

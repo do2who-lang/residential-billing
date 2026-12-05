@@ -4,22 +4,30 @@ import { Icon, type IconName } from './Icon';
 
 export function PageHeader({
   title,
+  meta,
   subtitle,
   actions,
 }: {
   title: string;
+  /** Rendered beside the title (status badges, counts, …) so it stays out of the action row. */
+  meta?: ReactNode;
   subtitle?: string;
   actions?: ReactNode;
 }) {
   return (
     <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-          {title}
-        </h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+            {title}
+          </h1>
+          {meta}
+        </div>
         {subtitle ? <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{subtitle}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">{actions}</div>
+      ) : null}
     </div>
   );
 }

@@ -315,8 +315,6 @@ export const ar: Partial<Record<TranslationKey, string>> = {
   'my.settled': 'تم السداد بالكامل — شكرًا لك.',
   'my.settledThisMonth': 'تم سداد هذا الشهر.',
   'my.history': 'سجل الدفعات',
-  'my.paymentsPeriod': 'دفعات هذا الشهر',
-  'my.paymentsAll': 'كل الدفعات',
   'my.monthsTitle': 'الملخص الشهري',
   'my.noMonths': 'لا توجد أشهر مسجلة بعد.',
   'my.otherMonthsUnpaid': 'يوجد أيضًا {amount} متبقية عن {count} شهر/أشهر أخرى.',
