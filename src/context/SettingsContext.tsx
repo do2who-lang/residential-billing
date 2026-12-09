@@ -7,10 +7,10 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { onSnapshot, setDoc } from 'firebase/firestore';
+import { onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
-import { settingsDocRef } from '@/firebase/collections';
+import { authSettingsRef, settingsDocRef } from '@/firebase/collections';
 import { isFirebaseConfigured } from '@/firebase/config';
 import { errorKey } from '@/lib/errors';
 import type { TranslationKey } from '@/lib/i18n';
@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: BuildingSettings = {
   defaultLang: 'en',
   cashOnHandMinor: 0,
   cashCountedAt: null,
+  residentPasswordRequired: false,
 };
 
 interface SettingsValue {
@@ -35,7 +36,7 @@ interface SettingsValue {
 const SettingsContext = createContext<SettingsValue | null>(null);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const { firebaseUser, hasAccess } = useAuth();
+  const { firebaseUser, phonePortal, hasAccess } = useAuth();
   const i18n = useI18n();
   const applyDefaultLang = i18n?.applyDefaultLang;
   const uid = firebaseUser?.uid ?? null;
@@ -45,6 +46,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isFirebaseConfigured) return;
+    if (!uid && phonePortal) {
+      setSettings(phonePortal.settings);
+      applyDefaultLang?.(phonePortal.settings.defaultLang);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     // Settings are only readable by an active profile. Subscribing while signed
     // out fails permanently, so wait for access and resubscribe per account.
     if (!uid || !hasAccess) {
@@ -73,10 +81,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       },
     );
     return unsubscribe;
-  }, [uid, hasAccess, applyDefaultLang]);
+  }, [uid, phonePortal, hasAccess, applyDefaultLang]);
 
   const saveSettings = useCallback(async (next: BuildingSettings) => {
     await setDoc(settingsDocRef(), next, { merge: true });
+    // Immediately lock settings/auth when password login is enabled; when disabled,
+    // ResidentPortalPublisher writes settings/auth right after resident portal docs are ready.
+    if (next.residentPasswordRequired) {
+      await setDoc(authSettingsRef(), {
+        residentPasswordRequired: true,
+        updatedAt: serverTimestamp(),
+      });
+    }
   }, []);
 
   const value = useMemo<SettingsValue>(

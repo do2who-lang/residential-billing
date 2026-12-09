@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { onSnapshot } from 'firebase/firestore';
+import { useAuth } from '@/context/AuthContext';
 import { toDate, treasurySummaryRef } from '@/firebase/collections';
 import type { TreasurySummary } from '@/lib/treasury';
 
@@ -24,11 +25,18 @@ export function treasurySummaryFromData(data: Record<string, unknown>): Treasury
 }
 
 export function useTreasurySummary(enabled: boolean) {
+  const { phonePortal } = useAuth();
   const [summary, setSummary] = useState<TreasurySummary | null>(null);
-  const [loading, setLoading] = useState(enabled);
+  const [loading, setLoading] = useState(enabled && !phonePortal);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
+    if (phonePortal) {
+      setSummary(enabled ? phonePortal.treasurySummary : null);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     if (!enabled) {
       setSummary(null);
       setLoading(false);
@@ -58,7 +66,15 @@ export function useTreasurySummary(enabled: boolean) {
       },
     );
     return unsubscribe;
-  }, [enabled]);
+  }, [enabled, phonePortal]);
+
+  if (phonePortal) {
+    return {
+      summary: enabled ? phonePortal.treasurySummary : null,
+      loading: false,
+      error: null,
+    };
+  }
 
   return { summary, loading, error };
 }

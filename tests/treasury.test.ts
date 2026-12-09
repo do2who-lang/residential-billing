@@ -16,6 +16,7 @@ const settings = (overrides: Partial<BuildingSettings> = {}): BuildingSettings =
   defaultLang: 'en',
   cashOnHandMinor: 0,
   cashCountedAt: null,
+  residentPasswordRequired: false,
   ...overrides,
 });
 

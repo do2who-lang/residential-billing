@@ -399,9 +399,68 @@ describe('resident', () => {
   });
 });
 
+describe('resident phone-only access policy and portal', () => {
+  beforeEach(async () => {
+    await seed();
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, 'residentPortal/+962791111111'), {
+        active: true,
+        uid: RESIDENT_1,
+        phone: '+962791111111',
+        role: 'resident',
+        apartmentId: 'apt-1',
+      });
+    });
+  });
+
+  it('allows unauthenticated get on settings/auth while keeping settings/building and settings list private', async () => {
+    const db = anonDb();
+    await assertSucceeds(getDoc(doc(db, 'settings/auth')));
+    await assertFails(getDoc(doc(db, 'settings/building')));
+    await assertFails(getDocs(collection(db, 'settings')));
+    await assertFails(setDoc(doc(db, 'settings/auth'), { residentPasswordRequired: false }));
+    await assertFails(setDoc(doc(resident1Db(), 'settings/auth'), { residentPasswordRequired: false }));
+  });
+
+  it('blocks unauthenticated residentPortal reads when settings/auth is absent or requires passwords', async () => {
+    const db = anonDb();
+    // Absent settings/auth defaults fail-closed.
+    await assertFails(getDoc(doc(db, 'residentPortal/+962791111111')));
+    await assertFails(getDocs(collection(db, 'residentPortal')));
+
+    // Explicitly enabled password login also blocks residentPortal reads.
+    await assertSucceeds(setDoc(doc(adminDb(), 'settings/auth'), { residentPasswordRequired: true }));
+    await assertFails(getDoc(doc(db, 'residentPortal/+962791111111')));
+    await assertFails(getDocs(collection(db, 'residentPortal')));
+  });
+
+  it('allows unauthenticated direct get on residentPortal/{phone} only when password login is disabled, never list or write', async () => {
+    await assertSucceeds(setDoc(doc(adminDb(), 'settings/auth'), { residentPasswordRequired: false }));
+
+    const db = anonDb();
+    const snap = await assertSucceeds(getDoc(doc(db, 'residentPortal/+962791111111')));
+    expect(snap.data()?.apartmentId).toBe('apt-1');
+
+    // Listing phone numbers and writing are still forbidden.
+    await assertFails(getDocs(collection(db, 'residentPortal')));
+    await assertFails(setDoc(doc(db, 'residentPortal/+962799999999'), { active: true }));
+    await assertFails(deleteDoc(doc(db, 'residentPortal/+962791111111')));
+
+    // Building collections remain strictly protected from unauthenticated reads.
+    await assertFails(getDoc(doc(db, 'apartments/apt-1')));
+    await assertFails(getDoc(doc(db, 'payments/pay-1')));
+    await assertFails(getDoc(doc(db, 'settings/building')));
+
+    // Admins retain full read/list/write access.
+    await assertSucceeds(getDocs(collection(adminDb(), 'residentPortal')));
+    await assertSucceeds(deleteDoc(doc(adminDb(), 'residentPortal/+962791111111')));
+  });
+});
+
 describe('rules file sanity', () => {
   it('declares the expected collections', () => {
-    for (const name of ['settings', 'users', 'apartments', 'services', 'periods', 'payments']) {
+    for (const name of ['settings', 'users', 'apartments', 'services', 'periods', 'payments', 'residentPortal']) {
       expect(RULES).toContain(`match /${name}/`);
     }
     expect(RULES).toContain('charges');

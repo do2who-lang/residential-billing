@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { collectionGroup, onSnapshot, query, where } from 'firebase/firestore';
+import { useAuth } from '@/context/AuthContext';
 import { db } from '@/firebase/collections';
 
 /**
@@ -9,11 +10,22 @@ import { db } from '@/firebase/collections';
  * of the parent snapshot is the period document.
  */
 export function useApartmentCharges(apartmentId: string | null | undefined) {
+  const { phonePortal } = useAuth();
   const [amountsByPeriod, setAmountsByPeriod] = useState<Record<string, Record<string, number>>>({});
-  const [loading, setLoading] = useState(Boolean(apartmentId));
+  const [loading, setLoading] = useState(Boolean(apartmentId) && !phonePortal);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
+    if (phonePortal) {
+      setAmountsByPeriod(
+        apartmentId && phonePortal.profile.apartmentId === apartmentId
+          ? phonePortal.amountsByPeriod
+          : {},
+      );
+      setLoading(false);
+      setError(null);
+      return;
+    }
     if (!apartmentId) {
       setAmountsByPeriod({});
       setLoading(false);
@@ -41,7 +53,18 @@ export function useApartmentCharges(apartmentId: string | null | undefined) {
       },
     );
     return unsubscribe;
-  }, [apartmentId]);
+  }, [apartmentId, phonePortal]);
+
+  if (phonePortal) {
+    return {
+      amountsByPeriod:
+        apartmentId && phonePortal.profile.apartmentId === apartmentId
+          ? phonePortal.amountsByPeriod
+          : {},
+      loading: false,
+      error: null,
+    };
+  }
 
   return { amountsByPeriod, loading, error };
 }

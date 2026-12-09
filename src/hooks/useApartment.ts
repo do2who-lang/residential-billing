@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { onSnapshot } from 'firebase/firestore';
+import { useAuth } from '@/context/AuthContext';
 import { apartmentDocRef } from '@/firebase/collections';
 import type { Apartment } from '@/types/models';
 
@@ -11,11 +12,20 @@ import type { Apartment } from '@/types/models';
  * production security rules.
  */
 export function useApartment(apartmentId: string | null) {
+  const { phonePortal } = useAuth();
   const [apartment, setApartment] = useState<Apartment | null>(null);
-  const [loading, setLoading] = useState(Boolean(apartmentId));
+  const [loading, setLoading] = useState(Boolean(apartmentId) && !phonePortal);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
+    if (phonePortal) {
+      setApartment(
+        apartmentId && phonePortal.apartment?.id === apartmentId ? phonePortal.apartment : null,
+      );
+      setLoading(false);
+      setError(null);
+      return;
+    }
     if (!apartmentId) {
       setApartment(null);
       setLoading(false);
@@ -35,7 +45,16 @@ export function useApartment(apartmentId: string | null) {
       },
     );
     return unsubscribe;
-  }, [apartmentId]);
+  }, [apartmentId, phonePortal]);
+
+  if (phonePortal) {
+    return {
+      apartment:
+        apartmentId && phonePortal.apartment?.id === apartmentId ? phonePortal.apartment : null,
+      loading: false,
+      error: null,
+    };
+  }
 
   return { apartment, loading, error };
 }

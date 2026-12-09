@@ -47,9 +47,17 @@ service cloud.firestore {
       return isActiveProfile();
     }
 
+    function residentPasswordRequired() {
+      return !exists(/databases/$(database)/documents/settings/auth)
+        || get(/databases/$(database)/documents/settings/auth).data.get('residentPasswordRequired', true) == true;
+    }
+
     // ---------------------------------------------------------- building meta
     match /settings/{documentId} {
-      allow read: if signedInOnly();
+      // settings/auth only stores whether resident password login is required,
+      // so the login screen can choose the right form before sign-in.
+      allow get: if documentId == 'auth' || signedInOnly();
+      allow list: if signedInOnly();
       allow write: if isAdmin();
     }
 
@@ -135,6 +143,15 @@ service cloud.firestore {
         isActiveProfile()
         && profile().get('privileges', {}).get('viewAllPaymentStatuses', false) == true
       );
+      allow list: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Published read-only per-resident snapshots keyed by normalized phone
+    // number. Readable via direct `get` only when the treasurer has disabled
+    // resident password login; listing is always restricted to admins.
+    match /residentPortal/{phone} {
+      allow get: if isAdmin() || !residentPasswordRequired();
       allow list: if isAdmin();
       allow write: if isAdmin();
     }

@@ -153,6 +153,41 @@ export function SettingsPage() {
               </div>
             </div>
 
+            <div className="mt-6 border-t border-slate-200 pt-5">
+              <p className="text-sm font-semibold text-slate-900">
+                {t('settings.residentAuthTitle')}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                {t('settings.residentAuthDescription')}
+              </p>
+              <label
+                htmlFor="settings-require-resident-password"
+                className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-800"
+              >
+                <input
+                  id="settings-require-resident-password"
+                  type="checkbox"
+                  checked={form.residentPasswordRequired}
+                  onChange={(event) =>
+                    setForm({ ...form, residentPasswordRequired: event.target.checked })
+                  }
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-brand-700 focus:ring-brand-600"
+                />
+                <span className="min-w-0">
+                  <span className="block font-medium text-slate-900">
+                    {t('settings.requireResidentPassword')}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">
+                    {t(
+                      form.residentPasswordRequired
+                        ? 'settings.residentPasswordEnabledHint'
+                        : 'settings.residentPasswordDisabledHint',
+                    )}
+                  </span>
+                </span>
+              </label>
+            </div>
+
             <div className="flex justify-end">
               <Button onClick={() => void handleSave()} loading={saving} icon="check">
                 {t('action.save')}

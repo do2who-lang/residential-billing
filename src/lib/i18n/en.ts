@@ -36,6 +36,11 @@ export const en = {
 
   'auth.title': 'Sign in',
   'auth.subtitle': 'Access the building ledger.',
+  'auth.signInMode': 'Sign-in mode',
+  'auth.residentTab': 'Resident',
+  'auth.treasurerTab': 'Treasurer',
+  'auth.phoneOnlySubtitle': 'Sign in with your registered mobile number — no password needed.',
+  'auth.treasurerSubtitle': 'Sign in with your mobile number and password.',
   'auth.heroTitle': 'A clearer view of your building.',
   'auth.heroDescription': 'Bring monthly billing, payments, and shared expenses together in one place.',
   'auth.phone': 'Mobile number',
@@ -246,6 +251,10 @@ export const en = {
   'residents.credentialsTitle': 'Resident account created',
   'residents.credentialsDescription':
     'Share this temporary password privately. It will not be shown again.',
+  'residents.credentialsDescriptionNoPassword':
+    'Password sign-in is disabled. This resident can sign in immediately using only their registered mobile number.',
+  'residents.backupPasswordToggle':
+    'Show backup password (only needed if password sign-in is enabled later)',
   'residents.temporaryPassword': 'Temporary password',
   'residents.credentialsHint': 'The resident should sign in and change this password.',
   'residents.apartment': 'Linked apartment',
@@ -269,6 +278,8 @@ export const en = {
   'residents.residentBadge': 'Resident',
   'residents.selfNote':
     'Create a resident account and share its temporary password privately. The admin stays signed in.',
+  'residents.selfNoteNoPassword':
+    'Password sign-in is disabled for residents. Added residents can sign in using only their registered mobile number.',
   'residents.phoneRequired': 'A mobile number is required.',
   'residents.changeApartment': 'Change apartment',
 
@@ -278,12 +289,21 @@ export const en = {
   'settings.address': 'Address',
   'settings.currency': 'Currency code',
   'settings.defaultLang': 'Default language',
+  'settings.residentAuthTitle': 'Resident sign-in',
+  'settings.residentAuthDescription':
+    'Choose whether residents need a password to sign in. Treasurer accounts always require a password.',
+  'settings.requireResidentPassword': 'Require password for resident sign-in',
+  'settings.residentPasswordEnabledHint':
+    'Enabled — residents must sign in with their mobile number and password.',
+  'settings.residentPasswordDisabledHint':
+    'Disabled — residents can sign in using only their registered mobile number.',
   'settings.saved': 'Settings saved.',
 
   // ------------------------------------------------------------- treasury
   'treasury.title': 'Available balance',
   'treasury.syncError': 'Could not refresh the published building balance: {error}',
   'paymentStatuses.syncError': 'Could not refresh the published payment statuses: {error}',
+  'residentPortal.syncError': 'Could not refresh resident phone-only access: {error}',
   'treasury.edit': 'Update cash',
   'treasury.breakdown': '{counted} counted on {date} + {since} collected since',
   'treasury.notSet':
@@ -304,7 +324,7 @@ export const en = {
   'settings.account': 'Your account',
   'settings.dataTitle': 'Firestore collections',
   'settings.dataHint':
-    'settings/building · users · apartments · services · periods/{month}/charges · payments · treasury/summary · paymentStatuses/summary',
+    'settings/building · settings/auth · users · apartments · services · periods/{month}/charges · payments · treasury/summary · paymentStatuses/summary · residentPortal',
 
   'my.title': 'My apartment',
   'my.subtitle': 'Your charges and payments for {period}.',
@@ -379,6 +399,10 @@ export const en = {
   'errors.tooManyRequests': 'Too many attempts. Try again in a moment.',
   'errors.invalidPhone':
     'Enter a 10-digit Jordanian mobile number starting with 07, or an international number starting with +.',
+  'errors.phoneNotRegistered':
+    'This mobile number is not registered as a resident. If you are the treasurer, switch to Treasurer sign-in.',
+  'errors.passwordRequired':
+    'Password sign-in is enabled for this building. Please enter your password.',
   'errors.weakPassword': 'The password does not meet the configured requirements.',
   'errors.phoneInUse':
     'That mobile number already has a login account. If the resident was removed, delete their old login in Firebase Console > Authentication before adding them again.',

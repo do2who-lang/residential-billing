@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useSettings } from '@/context/SettingsContext';
+import { cn } from '@/lib/cn';
 import { errorKey } from '@/lib/errors';
 import { ForgotPasswordDialog } from '@/components/layout/ForgotPasswordDialog';
 import { Button } from '@/components/ui/Button';
@@ -14,7 +15,14 @@ import type { TranslationKey } from '@/lib/i18n';
 export function LoginPage() {
   const { t, lang, setLang } = useI18n();
   const { settings } = useSettings();
-  const { firebaseUser, profile, signIn } = useAuth();
+  const {
+    firebaseUser,
+    isAuthenticated,
+    profile,
+    residentPasswordRequired,
+    signIn,
+    signInWithPhone,
+  } = useAuth();
   const navigate = useNavigate();
 
   const [identifier, setIdentifier] = useState('');
@@ -22,19 +30,30 @@ export function LoginPage() {
   const [error, setError] = useState<TranslationKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [passwordMode, setPasswordMode] = useState(false);
 
-  if (firebaseUser) {
+  const signedIn = isAuthenticated ?? Boolean(firebaseUser);
+  if (signedIn) {
     return <Navigate to={profile?.role === 'resident' ? '/my' : '/'} replace />;
   }
 
+  const passwordRequired = residentPasswordRequired ?? true;
+  const showPasswordForm = passwordRequired || passwordMode;
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!identifier.trim() || !password) return;
+    if (!identifier.trim()) return;
+    if (showPasswordForm && !password) return;
     try {
       setBusy(true);
       setError(null);
-      await signIn(identifier, password);
-      navigate('/', { replace: true });
+      if (showPasswordForm) {
+        await signIn(identifier, password);
+        navigate('/', { replace: true });
+      } else {
+        await signInWithPhone(identifier);
+        navigate('/my', { replace: true });
+      }
     } catch (err) {
       setError(errorKey(err));
     } finally {
@@ -100,14 +119,61 @@ export function LoginPage() {
           <section className="flex items-center px-6 py-8 sm:px-10 sm:py-12 lg:p-14">
             <div className="mx-auto w-full max-w-sm">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
-                <Icon name="lock" className="h-5 w-5" />
+                <Icon name={showPasswordForm ? 'lock' : 'users'} className="h-5 w-5" />
               </span>
               <h2 className="mt-5 text-2xl font-semibold tracking-tight text-slate-900">
                 {t('auth.title')}
               </h2>
-              <p className="mt-1.5 text-sm text-slate-500">{t('auth.subtitle')}</p>
+              <p className="mt-1.5 text-sm text-slate-500">
+                {passwordRequired
+                  ? t('auth.subtitle')
+                  : t(showPasswordForm ? 'auth.treasurerSubtitle' : 'auth.phoneOnlySubtitle')}
+              </p>
 
-              <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+              {!passwordRequired ? (
+                <div
+                  role="group"
+                  aria-label={t('auth.signInMode')}
+                  className="mt-5 flex gap-1 rounded-xl bg-slate-100 p-1"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={!passwordMode}
+                    disabled={busy}
+                    onClick={() => {
+                      setPasswordMode(false);
+                      setError(null);
+                    }}
+                    className={cn(
+                      'flex-1 rounded-lg px-3 py-2 text-xs font-medium transition-colors disabled:opacity-60',
+                      !passwordMode
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-500 hover:text-slate-700',
+                    )}
+                  >
+                    {t('auth.residentTab')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={passwordMode}
+                    disabled={busy}
+                    onClick={() => {
+                      setPasswordMode(true);
+                      setError(null);
+                    }}
+                    className={cn(
+                      'flex-1 rounded-lg px-3 py-2 text-xs font-medium transition-colors disabled:opacity-60',
+                      passwordMode
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-500 hover:text-slate-700',
+                    )}
+                  >
+                    {t('auth.treasurerTab')}
+                  </button>
+                </div>
+              ) : null}
+
+              <form onSubmit={handleSubmit} className="mt-6 space-y-5">
                 {error ? <Banner tone="error">{t(error)}</Banner> : null}
 
                 <Field
@@ -128,33 +194,42 @@ export function LoginPage() {
                   />
                 </Field>
 
-                <Field label={t('auth.password')} htmlFor="login-password" required>
-                  <TextInput
-                    id="login-password"
-                    type="password"
-                    autoComplete="current-password"
-                    dir="ltr"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    required
-                  />
-                </Field>
+                {showPasswordForm ? (
+                  <Field label={t('auth.password')} htmlFor="login-password" required>
+                    <TextInput
+                      id="login-password"
+                      type="password"
+                      autoComplete="current-password"
+                      dir="ltr"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                    />
+                  </Field>
+                ) : null}
 
-                <Button type="submit" className="w-full" loading={busy} icon="lock">
+                <Button
+                  type="submit"
+                  className="w-full"
+                  loading={busy}
+                  icon={showPasswordForm ? 'lock' : 'users'}
+                >
                   {busy ? t('auth.signingIn') : t('auth.signIn')}
                 </Button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    setRecoveryOpen(true);
-                  }}
-                  disabled={busy}
-                  className="w-full text-center text-xs font-medium text-slate-500 underline-offset-2 hover:text-brand-700 hover:underline disabled:opacity-60"
-                >
-                  {t('auth.forgot')}
-                </button>
+                {showPasswordForm ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setRecoveryOpen(true);
+                    }}
+                    disabled={busy}
+                    className="w-full text-center text-xs font-medium text-slate-500 underline-offset-2 hover:text-brand-700 hover:underline disabled:opacity-60"
+                  >
+                    {t('auth.forgot')}
+                  </button>
+                ) : null}
               </form>
             </div>
           </section>

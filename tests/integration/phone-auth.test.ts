@@ -40,6 +40,7 @@ let db: Firestore;
 let createResident: typeof import('@/api/users').createResident;
 let deleteResident: typeof import('@/api/users').deleteResident;
 let signIn: (identifier: string, password: string) => Promise<void>;
+let signInWithPhone: (identifier: string) => Promise<void>;
 let changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 
 beforeAll(async () => {
@@ -57,6 +58,7 @@ beforeAll(async () => {
   function CaptureAuthActions() {
     const actions = useAuth();
     signIn = actions.signIn;
+    signInWithPhone = actions.signInWithPhone;
     changePassword = actions.changePassword;
     return null;
   }
@@ -231,6 +233,84 @@ describe('phone accounts with Firebase emulators', () => {
       expect((await adminAuth.getUser(secondResident.uid)).uid).toBe(secondResident.uid);
     } finally {
       await Promise.all(preservedDocs.map((reference) => reference.delete()));
+    }
+  }, 30_000);
+
+  it('supports phone-only resident sign-in when disabled and enforces password when re-enabled', async () => {
+    const phoneOnlyNumber = `076${seed}`;
+    const phoneOnlyNormalized = internationalPhone(phoneOnlyNumber);
+    const inactiveNumber = `075${seed}`;
+    const inactiveNormalized = internationalPhone(inactiveNumber);
+    const portalRefs = [
+      adminDb.doc('settings/auth'),
+      adminDb.doc(`residentPortal/${phoneOnlyNormalized}`),
+      adminDb.doc(`residentPortal/${inactiveNormalized}`),
+    ];
+
+    try {
+      await signOut(auth);
+      await adminDb.doc('settings/auth').set({ residentPasswordRequired: true });
+      await adminDb.doc(`residentPortal/${phoneOnlyNormalized}`).set({
+        active: true,
+        uid: 'phone-only-res',
+        phone: phoneOnlyNormalized,
+        displayName: 'Phone Resident',
+        role: 'resident',
+        privileges: { viewTotalBalance: false, viewAllPaymentStatuses: false },
+        apartmentId: 'apt-phone',
+        createdAt: null,
+        settings: { name: 'Building', address: '', currency: 'JOD', defaultLang: 'en' },
+        apartment: { id: 'apt-phone', name: 'Apt Phone', floor: '1', number: '1', ownerName: '', phone: '', email: '', archived: false, order: 0, createdAt: null },
+        services: [],
+        periods: [],
+        amountsByPeriod: {},
+        payments: [],
+        treasurySummary: null,
+        paymentStatuses: null,
+      });
+      await adminDb.doc(`residentPortal/${inactiveNormalized}`).set({
+        active: false,
+        uid: 'inactive-res',
+        phone: inactiveNormalized,
+        displayName: 'Inactive',
+        role: 'resident',
+        privileges: { viewTotalBalance: false, viewAllPaymentStatuses: false },
+        apartmentId: null,
+        createdAt: null,
+        settings: null,
+        apartment: null,
+        services: [],
+        periods: [],
+        amountsByPeriod: {},
+        payments: [],
+        treasurySummary: null,
+        paymentStatuses: null,
+      });
+
+      // Blocked when resident password login is enabled.
+      await expect(signInWithPhone(phoneOnlyNumber)).rejects.toMatchObject({
+        code: 'app/password-required',
+      });
+
+      // Allowed when resident password login is disabled.
+      await adminDb.doc('settings/auth').set({ residentPasswordRequired: false });
+      await expect(signInWithPhone(phoneOnlyNumber)).resolves.toBeUndefined();
+
+      // Unregistered phones (including admin phones) and inactive residents are rejected.
+      await expect(signInWithPhone(adminPhone)).rejects.toMatchObject({
+        code: 'app/phone-not-registered',
+      });
+      await expect(signInWithPhone(inactiveNumber)).rejects.toMatchObject({
+        code: 'app/account-inactive',
+      });
+
+      // Re-enabling password login immediately blocks phone-only sign-in again.
+      await adminDb.doc('settings/auth').set({ residentPasswordRequired: true });
+      await expect(signInWithPhone(phoneOnlyNumber)).rejects.toMatchObject({
+        code: 'app/password-required',
+      });
+    } finally {
+      await Promise.all(portalRefs.map((ref) => ref.delete()));
     }
   }, 30_000);
 });

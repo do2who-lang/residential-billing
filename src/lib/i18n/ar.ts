@@ -39,6 +39,11 @@ export const ar: Partial<Record<TranslationKey, string>> = {
 
   'auth.title': 'تسجيل الدخول',
   'auth.subtitle': 'الدخول إلى سجل المبنى.',
+  'auth.signInMode': 'طريقة تسجيل الدخول',
+  'auth.residentTab': 'ساكن',
+  'auth.treasurerTab': 'أمين الصندوق',
+  'auth.phoneOnlySubtitle': 'سجّل الدخول برقم هاتفك المسجّل — دون الحاجة لكلمة مرور.',
+  'auth.treasurerSubtitle': 'سجّل الدخول برقم الهاتف وكلمة المرور.',
   'auth.heroTitle': 'رؤية أوضح لشؤون مبناك.',
   'auth.heroDescription': 'اجمع الفواتير الشهرية والدفعات والمصاريف المشتركة في مكان واحد.',
   'auth.phone': 'رقم الهاتف المحمول',
@@ -246,6 +251,10 @@ export const ar: Partial<Record<TranslationKey, string>> = {
   'residents.phone': 'رقم الهاتف المحمول',
   'residents.credentialsTitle': 'تم إنشاء حساب الساكن',
   'residents.credentialsDescription': 'شارك كلمة المرور المؤقتة بشكل خاص. لن تظهر مرة أخرى.',
+  'residents.credentialsDescriptionNoPassword':
+    'تسجيل الدخول بكلمة المرور معطّل حاليًا. يمكن لهذا الساكن تسجيل الدخول فورًا باستخدام رقم هاتفه المسجّل فقط.',
+  'residents.backupPasswordToggle':
+    'إظهار كلمة المرور الاحتياطية (تُستخدم فقط إذا تم تفعيل كلمة المرور لاحقًا)',
   'residents.temporaryPassword': 'كلمة المرور المؤقتة',
   'residents.credentialsHint': 'على الساكن تسجيل الدخول وتغيير كلمة المرور هذه.',
   'residents.apartment': 'الشقة المرتبطة',
@@ -269,6 +278,8 @@ export const ar: Partial<Record<TranslationKey, string>> = {
   'residents.residentBadge': 'ساكن',
   'residents.selfNote':
     'أنشئ حساب الساكن وشارك كلمة المرور المؤقتة بشكل خاص. يبقى المدير مسجّلًا للدخول.',
+  'residents.selfNoteNoPassword':
+    'تسجيل الدخول بكلمة المرور معطّل للسكان حاليًا. يمكن للسكان المضافين تسجيل الدخول برقم هاتفهم المسجّل فقط.',
   'residents.phoneRequired': 'رقم الهاتف المحمول مطلوب.',
   'residents.changeApartment': 'تغيير الشقة',
 
@@ -278,12 +289,21 @@ export const ar: Partial<Record<TranslationKey, string>> = {
   'settings.address': 'العنوان',
   'settings.currency': 'رمز العملة',
   'settings.defaultLang': 'اللغة الافتراضية',
+  'settings.residentAuthTitle': 'تسجيل دخول السكان',
+  'settings.residentAuthDescription':
+    'اختر ما إذا كان السكان يحتاجون إلى كلمة مرور لتسجيل الدخول. حسابات أمين الصندوق تتطلب كلمة مرور دائمًا.',
+  'settings.requireResidentPassword': 'طلب كلمة مرور لتسجيل دخول السكان',
+  'settings.residentPasswordEnabledHint':
+    'مفعّل — يجب على السكان تسجيل الدخول برقم الهاتف وكلمة المرور.',
+  'settings.residentPasswordDisabledHint':
+    'معطّل — يمكن للسكان تسجيل الدخول باستخدام رقم هاتفهم المسجّل فقط.',
   'settings.saved': 'تم حفظ الإعدادات.',
 
   // ------------------------------------------------------------- treasury
   'treasury.title': 'الرصيد المتوفر',
   'treasury.syncError': 'تعذّر تحديث رصيد المبنى المنشور: {error}',
   'paymentStatuses.syncError': 'تعذّر تحديث حالات الدفع المنشورة: {error}',
+  'residentPortal.syncError': 'تعذّر تحديث صلاحية دخول السكان برقم الهاتف: {error}',
   'treasury.edit': 'تحديث النقد',
   'treasury.breakdown': '{counted} مجرودة بتاريخ {date} + {since} محصّلة بعدها',
   'treasury.notSet':
@@ -304,7 +324,7 @@ export const ar: Partial<Record<TranslationKey, string>> = {
   'settings.account': 'حسابك',
   'settings.dataTitle': 'مجموعات Firestore',
   'settings.dataHint':
-    'settings/building · users · apartments · services · periods/{month}/charges · payments · treasury/summary · paymentStatuses/summary',
+    'settings/building · settings/auth · users · apartments · services · periods/{month}/charges · payments · treasury/summary · paymentStatuses/summary · residentPortal',
 
   'my.title': 'شقتي',
   'my.subtitle': 'مستحقاتك ودفعاتك لشهر {period}.',
@@ -377,6 +397,10 @@ export const ar: Partial<Record<TranslationKey, string>> = {
   'errors.invalidCredentials': 'اسم المستخدم أو كلمة المرور غير صحيحة.',
   'errors.tooManyRequests': 'محاولات كثيرة. حاول بعد قليل.',
   'errors.invalidPhone': 'أدخل رقمًا أردنيًا من 10 أرقام يبدأ بـ 07، أو رقمًا دوليًا يبدأ بـ +.',
+  'errors.phoneNotRegistered':
+    'رقم الهاتف هذا غير مسجّل كساكن. إذا كنت أمين الصندوق، اختر دخول أمين الصندوق.',
+  'errors.passwordRequired':
+    'تسجيل الدخول بكلمة المرور مفعّل لهذا المبنى. يرجى إدخال كلمة المرور.',
   'errors.weakPassword': 'كلمة المرور لا تستوفي المتطلبات المحددة.',
   'errors.phoneInUse':
     'رقم الهاتف هذا مرتبط بحساب تسجيل دخول موجود. إذا حُذف الساكن، فاحذف حسابه القديم من وحدة تحكم Firebase ضمن Authentication قبل إضافته مجددًا.',

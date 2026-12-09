@@ -15,7 +15,8 @@ const actionClass =
   'flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900';
 
 export function ProfileMenu() {
-  const { profile, isAdmin, signOut } = useAuth();
+  const { profile, isAdmin, canChangePassword, signOut } = useAuth();
+  const showChangePassword = canChangePassword ?? true;
   const { t, lang, setLang } = useI18n();
   const { theme, toggle: toggleTheme } = useTheme();
   const { pathname } = useLocation();
@@ -136,17 +137,19 @@ export function ProfileMenu() {
                 <Icon name={theme === 'dark' ? 'sun' : 'moon'} className="h-[18px] w-[18px] shrink-0" />
                 <span>{t(theme === 'dark' ? 'theme.toLight' : 'theme.toDark')}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  setPasswordOpen(true);
-                }}
-                className={actionClass}
-              >
-                <Icon name="lock" className="h-[18px] w-[18px] shrink-0" />
-                <span>{t('auth.changePassword')}</span>
-              </button>
+              {showChangePassword ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setPasswordOpen(true);
+                  }}
+                  className={actionClass}
+                >
+                  <Icon name="lock" className="h-[18px] w-[18px] shrink-0" />
+                  <span>{t('auth.changePassword')}</span>
+                </button>
+              ) : null}
             </div>
             <div className="border-t border-slate-200 p-2">
               {signOutError ? <Banner tone="error" className="mb-2">{t(signOutError)}</Banner> : null}
@@ -163,13 +166,15 @@ export function ProfileMenu() {
           </div>
         ) : null}
       </div>
-      <ChangePasswordDialog
-        open={passwordOpen}
-        onClose={() => {
-          setPasswordOpen(false);
-          triggerRef.current?.focus();
-        }}
-      />
+      {showChangePassword ? (
+        <ChangePasswordDialog
+          open={passwordOpen}
+          onClose={() => {
+            setPasswordOpen(false);
+            triggerRef.current?.focus();
+          }}
+        />
+      ) : null}
     </>
   );
 }

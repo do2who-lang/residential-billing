@@ -6,6 +6,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { cn } from '@/lib/cn';
 import { ProfileMenu } from '@/components/layout/ProfileMenu';
 import { PaymentStatusesPublisher } from '@/components/treasury/PaymentStatusesPublisher';
+import { ResidentPortalPublisher } from '@/components/treasury/ResidentPortalPublisher';
 import { TreasuryPublisher } from '@/components/treasury/TreasuryPublisher';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import type { TranslationKey } from '@/lib/i18n';
@@ -229,6 +230,7 @@ export function AppShell() {
             <>
               <TreasuryPublisher />
               <PaymentStatusesPublisher />
+              <ResidentPortalPublisher />
             </>
           ) : null}
           <Outlet />

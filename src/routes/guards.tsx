@@ -52,9 +52,10 @@ export function SetupNotice() {
 }
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { firebaseUser, profile, loading, hasAccess, signOut } = useAuth();
+  const { firebaseUser, isAuthenticated, profile, loading, hasAccess, signOut } = useAuth();
   const { t } = useI18n();
   const location = useLocation();
+  const signedIn = isAuthenticated ?? Boolean(firebaseUser);
 
   if (!isFirebaseConfigured) return <SetupNotice />;
 
@@ -69,7 +70,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!firebaseUser) {
+  if (!signedIn) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 

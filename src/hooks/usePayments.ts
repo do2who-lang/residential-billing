@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { onSnapshot, query, where } from 'firebase/firestore';
+import { useAuth } from '@/context/AuthContext';
 import { paymentsCol } from '@/firebase/collections';
 import type { Payment } from '@/types/models';
 
@@ -15,14 +16,21 @@ const newestFirst = (a: Payment, b: Payment) => {
 function usePaymentQuery(
   constraint: { field: string; value: string | null | undefined } | null,
 ) {
+  const { phonePortal } = useAuth();
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [loading, setLoading] = useState(Boolean(constraint?.value));
+  const [loading, setLoading] = useState(Boolean(constraint?.value) && !phonePortal);
   const [error, setError] = useState<unknown>(null);
 
   const field = constraint?.field ?? null;
   const value = constraint?.value ?? null;
 
   useEffect(() => {
+    if (phonePortal) {
+      setPayments([]);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     if (!field || !value) {
       setPayments([]);
       setLoading(false);
@@ -43,7 +51,17 @@ function usePaymentQuery(
       },
     );
     return unsubscribe;
-  }, [field, value]);
+  }, [field, value, phonePortal]);
+
+  if (phonePortal) {
+    const filtered =
+      field === 'apartmentId' && value && phonePortal.profile.apartmentId === value
+        ? phonePortal.payments
+        : field === 'periodId' && value
+          ? phonePortal.payments.filter((payment) => payment.periodId === value)
+          : [];
+    return { payments: filtered, loading: false, error: null };
+  }
 
   return { payments, loading, error };
 }

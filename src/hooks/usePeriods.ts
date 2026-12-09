@@ -1,15 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { onSnapshot } from 'firebase/firestore';
+import { useAuth } from '@/context/AuthContext';
 import { periodsCol } from '@/firebase/collections';
 import { comparePeriodsDesc } from '@/lib/period';
 import type { Period } from '@/types/models';
 
 export function usePeriods() {
+  const { phonePortal } = useAuth();
   const [periods, setPeriods] = useState<Period[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!phonePortal);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
+    if (phonePortal) {
+      setLoading(false);
+      setError(null);
+      return;
+    }
     const unsubscribe = onSnapshot(
       periodsCol(),
       (snapshot) => {
@@ -23,15 +30,21 @@ export function usePeriods() {
       },
     );
     return unsubscribe;
-  }, []);
+  }, [phonePortal]);
+
+  const effectivePeriods = phonePortal ? phonePortal.periods : periods;
 
   const byId = useMemo(() => {
     const map = new Map<string, Period>();
-    for (const period of periods) map.set(period.id, period);
+    for (const period of effectivePeriods) map.set(period.id, period);
     return map;
-  }, [periods]);
+  }, [effectivePeriods]);
 
-  return { periods, byId, loading, error };
+  if (phonePortal) {
+    return { periods: effectivePeriods, byId, loading: false, error: null };
+  }
+
+  return { periods: effectivePeriods, byId, loading, error };
 }
 
 export function usePeriod(periodId: string | undefined) {

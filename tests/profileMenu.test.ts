@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   values: [] as unknown[],
   cursor: 0,
   isAdmin: false,
+  canChangePassword: true,
   lang: 'en' as 'en' | 'ar',
   theme: 'light' as 'light' | 'dark',
   setLang: vi.fn(),
@@ -39,6 +40,7 @@ vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({
     profile: { displayName: 'Test user' },
     isAdmin: state.isAdmin,
+    canChangePassword: state.canChangePassword,
     signOut: state.signOut,
   }),
 }));
@@ -121,6 +123,7 @@ beforeEach(() => {
   state.values = [];
   state.cursor = 0;
   state.isAdmin = false;
+  state.canChangePassword = true;
   state.lang = 'en';
   state.theme = 'light';
   state.setLang.mockReset();
@@ -208,5 +211,15 @@ describe('profile menu', () => {
     expect(trigger(menu)?.props['aria-expanded']).toBe(true);
     expect(menuButton(menu, translate('ar', 'auth.changePassword'))).toBeDefined();
     expect(menuButton(menu, translate('ar', 'action.signOut'))).toBeDefined();
+  });
+
+  it('hides the change-password action for phone-only resident sessions', () => {
+    state.isAdmin = false;
+    state.canChangePassword = false;
+    const menu = openMenu();
+    const panel = findControl(menu, (element) => element.props.id === 'profile-menu');
+    expect(menuButton(panel, translate('en', 'auth.changePassword'))).toBeUndefined();
+    expect(menuButton(panel, translate('en', 'action.signOut'))).toBeDefined();
+    expect(findControl(menu, (element) => element.type === ChangePasswordDialog)).toBeUndefined();
   });
 });

@@ -32,6 +32,11 @@ export interface BuildingSettings {
    */
   cashOnHandMinor: number;
   cashCountedAt: Date | null;
+  /**
+   * When false, active residents can sign in using only their registered phone
+   * number. Treasurer (admin) accounts always require a password.
+   */
+  residentPasswordRequired: boolean;
 }
 
 export interface Apartment {

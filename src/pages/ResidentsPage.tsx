@@ -20,7 +20,8 @@ import type { AppUser } from '@/types/models';
 
 export function ResidentsPage() {
   const { t, lang } = useI18n();
-  const { profile, isAdmin } = useAuth();
+  const { profile, isAdmin, residentPasswordRequired } = useAuth();
+  const passwordRequired = residentPasswordRequired ?? true;
   const { users, loading, error } = useResidents();
   const { active: apartments } = useApartments();
 
@@ -284,7 +285,9 @@ export function ResidentsPage() {
         )}
       </div>
 
-      <p className="mt-3 text-xs text-slate-500">{t('residents.selfNote')}</p>
+      <p className="mt-3 text-xs text-slate-500">
+        {t(passwordRequired ? 'residents.selfNote' : 'residents.selfNoteNoPassword')}
+      </p>
 
       <ConfirmDialog
         open={toDelete !== null}
@@ -340,7 +343,7 @@ export function ResidentsPage() {
           <Field
             label={t('residents.apartment')}
             htmlFor="resident-apartment"
-            hint={t('residents.selfNote')}
+            hint={t(passwordRequired ? 'residents.selfNote' : 'residents.selfNoteNoPassword')}
           >
             <Select
               id="resident-apartment"
@@ -465,7 +468,11 @@ export function ResidentsPage() {
         open={credentials !== null}
         onClose={() => setCredentials(null)}
         title={t('residents.credentialsTitle')}
-        description={t('residents.credentialsDescription')}
+        description={t(
+          passwordRequired
+            ? 'residents.credentialsDescription'
+            : 'residents.credentialsDescriptionNoPassword',
+        )}
         footer={<Button onClick={() => setCredentials(null)}>{t('action.close')}</Button>}
       >
         <div className="space-y-4">
@@ -477,16 +484,37 @@ export function ResidentsPage() {
               value={formatPhoneNumber(credentials?.phone ?? '')}
             />
           </Field>
-          <Field label={t('residents.temporaryPassword')} htmlFor="created-resident-password">
-            <TextInput
-              id="created-resident-password"
-              dir="ltr"
-              readOnly
-              value={credentials?.password ?? ''}
-              onFocus={(event) => event.currentTarget.select()}
-            />
-          </Field>
-          <p className="text-sm text-slate-500">{t('residents.credentialsHint')}</p>
+          {passwordRequired ? (
+            <>
+              <Field label={t('residents.temporaryPassword')} htmlFor="created-resident-password">
+                <TextInput
+                  id="created-resident-password"
+                  dir="ltr"
+                  readOnly
+                  value={credentials?.password ?? ''}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              </Field>
+              <p className="text-sm text-slate-500">{t('residents.credentialsHint')}</p>
+            </>
+          ) : (
+            <details className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <summary className="cursor-pointer text-xs font-medium text-slate-600">
+                {t('residents.backupPasswordToggle')}
+              </summary>
+              <div className="mt-3">
+                <Field label={t('residents.temporaryPassword')} htmlFor="created-resident-password">
+                  <TextInput
+                    id="created-resident-password"
+                    dir="ltr"
+                    readOnly
+                    value={credentials?.password ?? ''}
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                </Field>
+              </div>
+            </details>
+          )}
         </div>
       </Modal>
     </>

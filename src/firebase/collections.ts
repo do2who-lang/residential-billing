@@ -59,6 +59,7 @@ export const settingsConverter: FirestoreDataConverter<BuildingSettings> = {
       defaultLang: settings.defaultLang,
       cashOnHandMinor: settings.cashOnHandMinor,
       cashCountedAt: fromDate(settings.cashCountedAt),
+      residentPasswordRequired: settings.residentPasswordRequired,
     };
   },
   fromFirestore(snapshot: QueryDocumentSnapshot, options?: SnapshotOptions): BuildingSettings {
@@ -70,6 +71,7 @@ export const settingsConverter: FirestoreDataConverter<BuildingSettings> = {
       defaultLang: data.defaultLang === 'ar' ? 'ar' : 'en',
       cashOnHandMinor: num(data.cashOnHandMinor),
       cashCountedAt: toDate(data.cashCountedAt),
+      residentPasswordRequired: bool(data.residentPasswordRequired, false),
     };
   },
 };
@@ -311,6 +313,9 @@ export const paymentDocRef = (id: string) => doc(db, 'payments', id).withConvert
 // and batch writes, where a full model object is not available.
 // --------------------------------------------------------------------------
 export { db };
+export const authSettingsRef = () => doc(db, 'settings', 'auth');
+export const residentPortalCol = () => collection(db, 'residentPortal');
+export const residentPortalDocRef = (phone: string) => doc(db, 'residentPortal', phone);
 export const userRawRef = (uid: string) => doc(db, 'users', uid);
 export const treasurySummaryRef = () => doc(db, 'treasury', 'summary');
 export const paymentStatusesSummaryRef = () => doc(db, 'paymentStatuses', 'summary');
